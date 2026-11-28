@@ -121,7 +121,7 @@ var MotorBusquedaPersonasDatos = (function () {
         if (!sb || !Motor || typeof Motor.sugerencias !== 'function' || !yo || !yo.id) return Promise.resolve([]);
         return datosVigentes(sb, yo, opciones).then(function (c) {
             c.datos.yo = yo;
-            return Motor.sugerencias(c.datos, { Interprete: opciones.Interprete, sinonimos: sinonimosPagina(), max: opciones.max });
+            return Motor.sugerencias(c.datos, { Interprete: opciones.Interprete, sinonimos: sinonimosPagina(), max: opciones.max, idioma: opciones.idioma, traducirCategoria: opciones.traducirCategoria || (typeof traducirCategoria === 'function' ? traducirCategoria : undefined) });
         });
     }
 

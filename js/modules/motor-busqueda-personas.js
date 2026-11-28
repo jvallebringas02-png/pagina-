@@ -431,7 +431,7 @@ var MotorBusquedaPersonas = (function () {
             res.pasos.push({ criterio: cNombre.etiqueta, restantes: candidatos.length });
             if (!candidatos.length) {
                 res.criterioFallido = cNombre.id;
-                res.mensaje = antesNombre && cPub.length ? tr('hayPersCon', { x: descripcionCorta(cPub), y: cNombre.etiqueta }) : tr('noConNadie', { x: cNombre.etiqueta });
+                res.mensaje = antesNombre && cPub.length ? tr('hayPersCon', { x: descripcionCorta(cPub), y: fragmentoValor(cNombre) }) : tr('noConNadie', { x: fragmentoValor(cNombre) });
                 res.sugerencia = cNombre.id; return res;
             }
         }
@@ -579,6 +579,16 @@ var MotorBusquedaPersonas = (function () {
     // Búsquedas para tocar, armadas con lo que HAY publicado (categorías, tipos, ciudades). Cada una se prueba con el mismo motor
     // y solo se ofrece si da resultados; el número es de personas. Así nunca se sugiere algo que termine en \"no encontré nada\".
     var TIPOS_SUGERIDOS = [['quien vende', 'sVenden'], ['quien da servicios', 'sServicios'], ['quien cambia', 'sTrueque'], ['quien regala', 'sRegalan']];
+    // "el nombre Ana" / "el usuario @ana" / "las iniciales J P" para las frases de "no encontré" (no la etiqueta "Nombre: Ana", que es para mostrar). Sin valor guardado, queda la etiqueta.
+    function fragmentoValor(c) {
+        var v = c && c.valor;
+        if (v == null) return c ? c.etiqueta : '';
+        if (c.id === 'usuario') return tr('fragUsuario', { x: '@' + v });
+        if (c.id === 'iniciales') return tr('fragIniciales', { x: (Array.isArray(v) ? v.join(' ') : String(v)).toUpperCase() });
+        if (c.id === 'nombre') return tr('fragNombre', { x: v });
+        return c.etiqueta;
+    }
+
     function sugerencias(datos, contexto) {
         contexto = contexto || {};
         setIdi(contexto);
@@ -593,7 +603,7 @@ var MotorBusquedaPersonas = (function () {
             if (ci && !ciudades[ci]) ciudades[ci] = String(p.ciudad).trim();
         });
         var cand = [];
-        Object.keys(cats).forEach(function (k) { cand.push({ texto: cats[k], etiqueta: cats[k] }); });
+        Object.keys(cats).forEach(function (k) { var et = cats[k]; try { if (typeof contexto.traducirCategoria === 'function') et = contexto.traducirCategoria(cats[k]) || et; } catch (e) { /* queda el nombre original */ } cand.push({ texto: cats[k], etiqueta: et }); });
         TIPOS_SUGERIDOS.forEach(function (t) { cand.push({ texto: t[0], etiqueta: tr(t[1]) }); });
         Object.keys(ciudades).forEach(function (k) { cand.push({ texto: 'en ' + ciudades[k], etiqueta: tr('enCiudad', { x: ciudades[k] }) }); });
         function probar(c) {
