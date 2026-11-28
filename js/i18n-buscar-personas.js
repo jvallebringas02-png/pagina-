@@ -1627,6 +1627,85 @@ var ERRORES_LECTURA_BUSCAR_PERSONAS = {
     }
 };
 Object.keys(ERRORES_LECTURA_BUSCAR_PERSONAS).forEach(function (l) { if (I18N_BUSCAR_PERSONAS[l]) Object.assign(I18N_BUSCAR_PERSONAS[l], ERRORES_LECTURA_BUSCAR_PERSONAS[l]); });
+// Valor suelto para las frases de "no encontré" ("con el nombre Ana" en vez de "con Nombre: Ana"). Cada idioma lo escribe para que encaje en su noConNadie / hayPersCon. Revisión de nativos pendiente.
+var FRAGMENTOS_BUSCAR_PERSONAS = {
+    "es": {
+        "fragNombre": "el nombre {x}",
+        "fragUsuario": "el usuario {x}",
+        "fragIniciales": "las iniciales {x}"
+    },
+    "en": {
+        "fragNombre": "the name {x}",
+        "fragUsuario": "the username {x}",
+        "fragIniciales": "the initials {x}"
+    },
+    "fr": {
+        "fragNombre": "le nom {x}",
+        "fragUsuario": "le nom d’utilisateur {x}",
+        "fragIniciales": "les initiales {x}"
+    },
+    "pt": {
+        "fragNombre": "o nome {x}",
+        "fragUsuario": "o usuário {x}",
+        "fragIniciales": "as iniciais {x}"
+    },
+    "de": {
+        "fragNombre": "dem Namen {x}",
+        "fragUsuario": "dem Nutzernamen {x}",
+        "fragIniciales": "den Initialen {x}"
+    },
+    "it": {
+        "fragNombre": "il nome {x}",
+        "fragUsuario": "l’utente {x}",
+        "fragIniciales": "le iniziali {x}"
+    },
+    "nl": {
+        "fragNombre": "de naam {x}",
+        "fragUsuario": "de gebruikersnaam {x}",
+        "fragIniciales": "de initialen {x}"
+    },
+    "ru": {
+        "fragNombre": "именем {x}",
+        "fragUsuario": "именем пользователя {x}",
+        "fragIniciales": "инициалами {x}"
+    },
+    "zh": {
+        "fragNombre": "名为“{x}”",
+        "fragUsuario": "用户名为{x}",
+        "fragIniciales": "首字母为“{x}”"
+    },
+    "ja": {
+        "fragNombre": "名前「{x}」",
+        "fragUsuario": "ユーザー名「{x}」",
+        "fragIniciales": "イニシャル「{x}」"
+    },
+    "ko": {
+        "fragNombre": "이름이 {x}",
+        "fragUsuario": "사용자명이 {x}",
+        "fragIniciales": "이니셜이 {x}"
+    },
+    "ar": {
+        "fragNombre": "الاسم {x}",
+        "fragUsuario": "اسم المستخدم {x}",
+        "fragIniciales": "الأحرف الأولى {x}"
+    },
+    "hi": {
+        "fragNombre": "नाम {x}",
+        "fragUsuario": "यूज़रनेम {x}",
+        "fragIniciales": "आद्याक्षर {x}"
+    },
+    "bg": {
+        "fragNombre": "името {x}",
+        "fragUsuario": "потребителското име {x}",
+        "fragIniciales": "инициалите {x}"
+    },
+    "tr": {
+        "fragNombre": "{x} adında",
+        "fragUsuario": "{x} kullanıcı adına sahip",
+        "fragIniciales": "{x} baş harflerine sahip"
+    }
+};
+Object.keys(FRAGMENTOS_BUSCAR_PERSONAS).forEach(function (l) { if (I18N_BUSCAR_PERSONAS[l]) Object.assign(I18N_BUSCAR_PERSONAS[l], FRAGMENTOS_BUSCAR_PERSONAS[l]); });
 var BuscarPersonasI18n = (function () {
     'use strict';
     function idioma() {
