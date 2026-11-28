@@ -846,7 +846,7 @@ var PanelUsuario = {
         try {
             var { data: filas, error } = await supabase.from('bloqueados').select('bloqueado_id').eq('bloqueador_id', usuarioActual.id);
             if (error) throw error;
-            var titulo = '<h3 style="margin:0 0 4px;color:var(--texto-principal);">🚫 Usuarios bloqueados</h3><p style="margin:0 0 14px;font-size:13px;color:var(--texto-secundario);">No ves sus publicaciones. Si desbloqueas a alguien, volverá a aparecer en tu muro.</p>';
+            var titulo = '<h3 style="margin:0 0 4px;color:var(--texto-principal);">🚫 ' + this.escHtml((typeof UI_TRANSLATIONS !== 'undefined' && typeof obtenerIdiomaPreferido === 'function' && UI_TRANSLATIONS[obtenerIdiomaPreferido()] && UI_TRANSLATIONS[obtenerIdiomaPreferido()].menu_bloqueados) || 'Usuarios bloqueados') + '</h3><p style="margin:0 0 14px;font-size:13px;color:var(--texto-secundario);">No ves sus publicaciones. Si desbloqueas a alguien, volverá a aparecer en tu muro.</p>';
             if (!filas || !filas.length) {
                 container.innerHTML = '<div class="feed-empty"><div style="font-size:48px;margin-bottom:12px;">🚫</div><h3 style="color:var(--texto-principal);margin-bottom:8px;">No tienes usuarios bloqueados</h3><p>Cuando bloquees a alguien desde el menú ⋯ de una publicación, aparecerá aquí.</p></div>';
                 return;

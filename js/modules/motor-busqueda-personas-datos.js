@@ -18,6 +18,16 @@ var MotorBusquedaPersonasDatos = (function () {
 
     function ahora(o) { return (o && o.ahora) ? o.ahora() : Date.now(); }
 
+    // Texto en el idioma de la página; sin el archivo de idiomas cae a español (nunca muestra la clave suelta).
+    var ES_LECTURA = { errorLectura: 'No pude cargar los datos para buscar. Revisa tu conexión e inténtalo de nuevo en un momento.', errorLecturaParcial: 'No pude cargar una parte de los datos, así que los resultados pueden estar incompletos. Inténtalo de nuevo en un momento.' };
+    function textoLectura(clave, idioma) {
+        try {
+            var BPI = (typeof BuscarPersonasI18n !== 'undefined') ? BuscarPersonasI18n : (typeof require === 'function' ? require('../i18n-buscar-personas.js').BuscarPersonasI18n : null);
+            if (BPI) { var t = BPI.t(clave, null, idioma); if (t && t !== clave) return t; }
+        } catch (e) { /* sin idiomas: español */ }
+        return ES_LECTURA[clave];
+    }
+
     function leer(promesa) {
         return Promise.resolve(promesa).then(function (r) {
             if (!r) return [];
@@ -141,7 +151,14 @@ var MotorBusquedaPersonasDatos = (function () {
             var r = Motor.buscar(texto, datos, { nivelZona: opciones.nivelZona || null, ficha: opciones.ficha || null, Interprete: opciones.Interprete, sinonimos: opciones.sinonimos || sinonimosPagina(), permitirApellidos: opciones.permitirApellidos === true,
                 ampliar: flag('ampliar'), red: flag('red'), guia: flag('guia') && canal === 'panelPersonas', idioma: opciones.idioma || (typeof idiomaDetectado !== 'undefined' ? idiomaDetectado : 'es'), Guia: opciones.Guia });
             if (c.fallos.length && !(r.personas && r.personas.length)) {
-                r.avisos = (r.avisos || []).concat(['No pude leer todos los datos (' + c.fallos.join(', ') + '). Intenta de nuevo en un momento.']);
+                // Sin datos no se puede decir "no encontré a nadie": se dice que no se pudo leer (en el idioma de la página).
+                var idi = opciones.idioma || (typeof idiomaDetectado !== 'undefined' ? idiomaDetectado : 'es');
+                if (c.fallos.indexOf('perfiles') !== -1 || c.fallos.length >= 3) {
+                    r.mensaje = textoLectura('errorLectura', idi); r.requiere = 'datos'; r.alternativas = []; r.guia = null; r.sinDatos = true;
+                } else {
+                    r.avisos = (r.avisos || []).concat([textoLectura('errorLecturaParcial', idi)]);
+                }
+                if (typeof console !== 'undefined' && console.warn) console.warn('[buscar personas] no se pudo leer: ' + c.fallos.join(', '));
             }
             r.deCache = !!c.deCache;
             return r;
