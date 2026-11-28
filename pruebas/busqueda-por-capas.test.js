@@ -123,7 +123,7 @@ function ids(r) { return r.personas ? r.personas.lista.map(function (p) { return
 
     // --- Fallos y respaldo ---
     r = await B.procesar('@jperez', ctx({ supabase: fake({ revienta: true }) }));
-    es('si la base no responde: el motor avisa, no hay excepción', [r.respaldo, ids(r), r.personas.avisos.length > 0], [false, [], true]);
+    es('si la base no responde: el motor avisa, no hay excepción', [r.respaldo, ids(r), r.personas.avisos.length > 0 || (r.personas.mensaje || '').length > 20], [false, [], true]); // sin datos: el aviso va en el mensaje (requiere 'datos')
     r = await B.procesar('@jperez', ctx({ Datos: { buscar: function () { throw new Error('motor roto'); } } }));
     es('si el motor lanza un error: respaldo', [r.respaldo, r.error], [true, 'motor roto']);
     r = await B.procesar('@jperez', ctx({ Datos: { buscar: function () { return Promise.reject(new Error('rechazado')); } } }));

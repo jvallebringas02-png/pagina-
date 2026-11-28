@@ -73,7 +73,7 @@ function ids(r) { return (r.personas || []).map(function (p) { return p.id; }); 
     D.invalidarCache(); lecturas = [];
     r = await D.buscar('quien vende piano', Object.assign({ supabase: fake({ falla: 'productos', sinRpc: true }) }, base));
     es('fallo de productos: sin personas', ids(r), []);
-    es('fallo avisado', (r.avisos || []).some(function (a) { return /productos/.test(a); }), true);
+    es('fallo avisado (aviso traducido, sin nombres de tablas)', (r.avisos || []).length === 1 && (r.avisos[0] || '').length > 20 && !/productos/.test(r.avisos[0]), true);
     n = lecturas.length;
     await D.buscar('piano', Object.assign({ supabase: fake({ sinRpc: true }) }, base));
     es('con fallo no se cachea', lecturas.length, n + 4);
