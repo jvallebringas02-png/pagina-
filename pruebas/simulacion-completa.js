@@ -54,7 +54,7 @@ async function buscarPanel(sb, texto, ficha) {
 function clasifica(r) {
     if (r.ids.length) return 'RESULTADOS';
     if (r.guia && r.guia.paso === 'preguntar') return 'GUÍA';
-    if (r.mensaje && /No encontré a nadie con (Nombre|Usuario|Iniciales):/.test(r.mensaje)) return 'FALLA: lo busca como nombre';
+    if (r.mensaje && /No encontré a nadie con (el nombre|el usuario|las iniciales|Nombre:|Usuario:|Iniciales:)/.test(r.mensaje)) return 'FALLA: lo busca como nombre';
     return r.mensaje ? 'MENSAJE' : 'SIN RESPUESTA';
 }
 

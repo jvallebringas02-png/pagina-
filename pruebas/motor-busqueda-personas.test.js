@@ -106,7 +106,7 @@ es('piano en mi región', ids(buscar('quien vende piano en mi región', dLima)),
 es('piano en mi país', ids(buscar('personas que venden piano en mi país', dLima)), ['u-juan']);
 es('piano a nivel mundial', ids(buscar('quien vende piano a nivel mundial', dLima)), ['u-juan']);
 es('piano con nombre Juan', ids(buscar('vende piano en mi ciudad con nombre Juan', dLima)), ['u-juan']);
-es('piano con nombre Ana: dice cuál criterio falló', buscar('vende piano en mi ciudad con nombre Ana', dLima).mensaje, 'Hay personas con Tipo: venta, Ofrece: piano, Zona: tu ciudad, pero ninguna con Nombre: Ana.');
+es('piano con nombre Ana: dice cuál criterio falló', buscar('vende piano en mi ciudad con nombre Ana', dLima).mensaje, 'Hay personas con Tipo: venta, Ofrece: piano, Zona: tu ciudad, pero ninguna con el nombre Ana.');
 es('piano en Trujillo: dice qué criterio falló y sugiere quitarlo', [buscar('quien vende piano en Trujillo', dLima).mensaje, buscar('quien vende piano en Trujillo', dLima).sugerencia],
     ['Hay publicaciones con Tipo: venta, Ofrece: piano, pero ninguna con En: Trujillo.', 'lugar']);
 // mi ciudad = ciudad de mis publicaciones cuando no tengo localidad
@@ -161,7 +161,7 @@ es('@usuario', ids(buscar('@jperez')), ['u-juan']);
 es('@usuario parcial', ids(buscar('@jper')), ['u-juan']);
 es('nombre exacto va primero', buscar('Ana').personas.map(function (p) { return p.id; })[0], 'u-ana');
 es('una sola letra no lista a nadie', buscar('j').personas.length, 0);
-es('nadie con ese nombre', buscar('Zoila').mensaje, 'No encontré a nadie con Nombre: Zoila.');
+es('nadie con ese nombre', buscar('Zoila').mensaje, 'No encontré a nadie con el nombre Zoila.');
 es('"Armas" como apellido: bloqueado en modo estricto', buscar('Carlos Armas').plan.tipo, 'bloqueada');
 es('con el interruptor, "Carlos Armas" es una persona', ids(M.buscar('Carlos Armas', datosBase(), { Interprete: { interpretar: function (t) { return I.interpretar(t, { permitirApellidos: true }); }, sanear: I.sanear } })), ['u-carlos']);
 
