@@ -1563,6 +1563,70 @@ var I18N_BUSCAR_PERSONAS = {
         nvPais: "aynı ülkenizden"
     }
 };
+// Textos cuando no se pudieron leer los datos de Supabase (se agregaron aparte; la clave se une a cada idioma). Revisión de nativos pendiente.
+var ERRORES_LECTURA_BUSCAR_PERSONAS = {
+    "es": {
+        "errorLectura": "No pude cargar los datos para buscar. Revisa tu conexión e inténtalo de nuevo en un momento.",
+        "errorLecturaParcial": "No pude cargar una parte de los datos, así que los resultados pueden estar incompletos. Inténtalo de nuevo en un momento."
+    },
+    "en": {
+        "errorLectura": "I couldn’t load the data to search. Check your connection and try again in a moment.",
+        "errorLecturaParcial": "I couldn’t load part of the data, so the results may be incomplete. Try again in a moment."
+    },
+    "fr": {
+        "errorLectura": "Je n’ai pas pu charger les données pour la recherche. Vérifiez votre connexion et réessayez dans un instant.",
+        "errorLecturaParcial": "Je n’ai pas pu charger une partie des données, les résultats peuvent donc être incomplets. Réessayez dans un instant."
+    },
+    "pt": {
+        "errorLectura": "Não consegui carregar os dados para a busca. Verifique sua conexão e tente de novo em instantes.",
+        "errorLecturaParcial": "Não consegui carregar uma parte dos dados, então os resultados podem estar incompletos. Tente de novo em instantes."
+    },
+    "de": {
+        "errorLectura": "Ich konnte die Daten für die Suche nicht laden. Prüfe deine Verbindung und versuche es gleich noch einmal.",
+        "errorLecturaParcial": "Ich konnte einen Teil der Daten nicht laden, die Ergebnisse können daher unvollständig sein. Versuche es gleich noch einmal."
+    },
+    "it": {
+        "errorLectura": "Non sono riuscito a caricare i dati per la ricerca. Controlla la connessione e riprova tra poco.",
+        "errorLecturaParcial": "Non sono riuscito a caricare una parte dei dati, quindi i risultati potrebbero essere incompleti. Riprova tra poco."
+    },
+    "nl": {
+        "errorLectura": "Ik kon de gegevens voor het zoeken niet laden. Controleer je verbinding en probeer het zo nog eens.",
+        "errorLecturaParcial": "Ik kon een deel van de gegevens niet laden, dus de resultaten zijn mogelijk onvolledig. Probeer het zo nog eens."
+    },
+    "ru": {
+        "errorLectura": "Не удалось загрузить данные для поиска. Проверьте подключение и повторите попытку через минуту.",
+        "errorLecturaParcial": "Не удалось загрузить часть данных, поэтому результаты могут быть неполными. Повторите попытку через минуту."
+    },
+    "zh": {
+        "errorLectura": "无法加载搜索所需的数据。请检查你的网络连接，稍后再试。",
+        "errorLecturaParcial": "部分数据未能加载，因此结果可能不完整。请稍后再试。"
+    },
+    "ja": {
+        "errorLectura": "検索に必要なデータを読み込めませんでした。接続を確認して、しばらくしてからもう一度お試しください。",
+        "errorLecturaParcial": "一部のデータを読み込めなかったため、結果が不完全な可能性があります。しばらくしてからもう一度お試しください。"
+    },
+    "ko": {
+        "errorLectura": "검색에 필요한 데이터를 불러오지 못했습니다. 연결을 확인하고 잠시 후 다시 시도해 주세요.",
+        "errorLecturaParcial": "일부 데이터를 불러오지 못해 결과가 불완전할 수 있습니다. 잠시 후 다시 시도해 주세요."
+    },
+    "ar": {
+        "errorLectura": "تعذّر تحميل البيانات اللازمة للبحث. تحقّق من اتصالك وحاول مرة أخرى بعد قليل.",
+        "errorLecturaParcial": "تعذّر تحميل جزء من البيانات، لذا قد تكون النتائج غير كاملة. حاول مرة أخرى بعد قليل."
+    },
+    "hi": {
+        "errorLectura": "खोज के लिए डेटा लोड नहीं हो सका। अपना कनेक्शन जाँचें और थोड़ी देर बाद फिर कोशिश करें।",
+        "errorLecturaParcial": "डेटा का कुछ हिस्सा लोड नहीं हो सका, इसलिए नतीजे अधूरे हो सकते हैं। थोड़ी देर बाद फिर कोशिश करें।"
+    },
+    "bg": {
+        "errorLectura": "Не успях да заредя данните за търсенето. Проверете връзката си и опитайте отново след малко.",
+        "errorLecturaParcial": "Не успях да заредя част от данните, затова резултатите може да са непълни. Опитайте отново след малко."
+    },
+    "tr": {
+        "errorLectura": "Arama için veriler yüklenemedi. Bağlantınızı kontrol edip biraz sonra tekrar deneyin.",
+        "errorLecturaParcial": "Verilerin bir kısmı yüklenemedi, bu yüzden sonuçlar eksik olabilir. Biraz sonra tekrar deneyin."
+    }
+};
+Object.keys(ERRORES_LECTURA_BUSCAR_PERSONAS).forEach(function (l) { if (I18N_BUSCAR_PERSONAS[l]) Object.assign(I18N_BUSCAR_PERSONAS[l], ERRORES_LECTURA_BUSCAR_PERSONAS[l]); });
 var BuscarPersonasI18n = (function () {
     'use strict';
     function idioma() {
