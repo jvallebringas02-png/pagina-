@@ -636,6 +636,22 @@ var PanelUsuario = {
             '<div id="panelPersonasResultados" style="margin-top:16px;"></div>' +
             '</div>';
         this._pintarVacioPanelPersonas(document.getElementById('panelPersonasResultados'));
+        this._cargarConteosZonaPanelPersonas();
+    },
+    // Pone cuántas personas hay en cada zona dentro de los botones ("📍 Local (12)"), para que quien no sabe usar la búsqueda vea sus opciones.
+    // Si no se puede contar (sin localidad, sin datos), el botón queda como siempre.
+    _cargarConteosZonaPanelPersonas: async function() {
+        if (typeof MotorBusquedaPersonasDatos === 'undefined' || typeof MotorBusquedaPersonasDatos.conteos !== 'function') return;
+        try {
+            var c = await MotorBusquedaPersonasDatos.conteos({ supabase: supabase, yo: usuarioActual });
+            if (!c) return;
+            ['local', 'regional', 'pais'].forEach(function(nivel) {
+                var b = document.getElementById('filtroZona-' + nivel + '-panelPersonas'); // la pantalla pudo cambiar mientras se leía
+                if (!b || typeof c[nivel] !== 'number') return;
+                if (b.dataset.base === undefined) b.dataset.base = b.textContent;
+                b.innerHTML = PanelUsuario.escHtml(b.dataset.base) + ' <span class="conteo-zona" style="opacity:.6;">(' + c[nivel] + ')</span>';
+            });
+        } catch (e) { console.warn('No se pudieron contar las personas por zona:', e); }
     },
     // Estado sin búsqueda: una línea de ayuda y búsquedas para tocar, armadas con lo que hay publicado (cada una con cuántas personas da).
     _pintarVacioPanelPersonas: function(el) {

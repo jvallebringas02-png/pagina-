@@ -595,6 +595,21 @@ var MotorBusquedaPersonas = (function () {
         return c.etiqueta;
     }
 
+    // Cuántas personas hay en cada nivel de zona, para ponerlo en los botones ("Local (12)"). Cada nivel incluye al anterior (Local dentro de Regional, etc.).
+    // Devuelve { local, regional, pais, mundial } con números, o null en un nivel que no se puede contar (por ejemplo, si quien busca no tiene localidad).
+    // contexto: { Interprete }  (nada de IA, nada de Supabase: solo cuenta con los datos que ya se leyeron)
+    function conteosZona(datos, contexto) {
+        contexto = contexto || {};
+        var out = {};
+        NIVELES_ZONA.concat(['mundial']).forEach(function (nivel) {
+            try {
+                var r = buscarBase('', datos, { Interprete: contexto.Interprete, nivelZona: nivel });
+                out[nivel] = (r.requiere || r.plan && r.plan.tipo === 'vacia') ? null : r.personas.length;
+            } catch (e) { out[nivel] = null; }
+        });
+        return out;
+    }
+
     function sugerencias(datos, contexto) {
         contexto = contexto || {};
         setIdi(contexto);
@@ -623,7 +638,7 @@ var MotorBusquedaPersonas = (function () {
         return salida;
     }
 
-    return { construirPlan: construirPlan, ejecutar: ejecutar, buscar: buscar, sugerencias: sugerencias, alternativas: alternativas, vocabularioDe: vocabularioDe, fichaSin: fichaSin, ubicacionDe: ubicacionDe,
+    return { construirPlan: construirPlan, ejecutar: ejecutar, buscar: buscar, sugerencias: sugerencias, conteosZona: conteosZona, alternativas: alternativas, vocabularioDe: vocabularioDe, fichaSin: fichaSin, ubicacionDe: ubicacionDe,
         publicacionValida: publicacionValida, _norm: norm, LIMITE: LIMITE };
 })();
 

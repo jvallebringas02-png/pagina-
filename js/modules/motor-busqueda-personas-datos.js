@@ -125,6 +125,22 @@ var MotorBusquedaPersonasDatos = (function () {
         });
     }
 
+    // Personas por nivel de zona para los botones ("Local (12)"). Usa la misma lectura (y caché) que la búsqueda.
+    // Devuelve { local, regional, pais, mundial } (null donde no se puede contar) o null si no hay sesión/datos.
+    // opciones: { supabase, yo, Motor, Interprete, forzar, ahora }
+    function conteos(opciones) {
+        opciones = opciones || {};
+        var sb = opciones.supabase || (typeof supabase !== 'undefined' ? supabase : null);
+        var yo = opciones.yo || (typeof usuarioActual !== 'undefined' ? usuarioActual : null);
+        var Motor = opciones.Motor || (typeof MotorBusquedaPersonas !== 'undefined' ? MotorBusquedaPersonas : null);
+        if (!sb || !Motor || typeof Motor.conteosZona !== 'function' || !yo || !yo.id) return Promise.resolve(null);
+        return datosVigentes(sb, yo, opciones).then(function (c) {
+            if (c.fallos && c.fallos.indexOf('perfiles') !== -1) return null; // sin perfiles no se puede decir "0"
+            c.datos.yo = yo;
+            return Motor.conteosZona(c.datos, { Interprete: opciones.Interprete || (typeof InterpreteBusquedaPersonas !== 'undefined' ? InterpreteBusquedaPersonas : undefined) });
+        }, function () { return null; });
+    }
+
     // opciones: { supabase, yo, nivelZona, ficha, canal, Motor, Interprete, forzar, ahora, permitirApellidos }  (permitirApellidos: solo Buscar Personas; deja buscar "Carlos Armas" como nombre)
     function buscar(texto, opciones) {
         opciones = opciones || {};
@@ -165,7 +181,7 @@ var MotorBusquedaPersonasDatos = (function () {
         });
     }
 
-    return { buscar: buscar, sugerencias: sugerencias, precargar: precargar, nombresConocidos: nombresConocidos, invalidarCache: invalidarCache, TTL_MS: TTL_MS };
+    return { buscar: buscar, sugerencias: sugerencias, conteos: conteos, precargar: precargar, nombresConocidos: nombresConocidos, invalidarCache: invalidarCache, TTL_MS: TTL_MS };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorBusquedaPersonasDatos;
