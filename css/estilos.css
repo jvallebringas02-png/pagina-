@@ -408,7 +408,7 @@ select.form-input { cursor: pointer; }
 /* USER PICKER (buscador de personas) */
 /* ============================================ */
 .user-picker-results { max-height: 220px; overflow-y: auto; margin-top: 6px; border-radius: 10px; }
-.compartir-filtro-zona { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--borde); background: #fff; font-size: 12px; cursor: pointer; color: var(--texto-secundario); }
+.compartir-filtro-zona { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--borde, #C4B5FD); background: #fff; font-size: 12px; cursor: pointer; color: var(--texto-secundario); }
 .compartir-opcion { border-bottom: 1px solid var(--borde-suave, #E5E7EB); }
 .compartir-opcion:last-child { border-bottom: none; }
 .compartir-opcion-header { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 4px; background: none; border: none; cursor: pointer; text-align: left; font-size: 15px; color: var(--texto-principal); border-radius: 8px; }
@@ -535,3 +535,10 @@ select.form-input { cursor: pointer; }
   .modal-fb { max-width: 100%; margin: 10px; max-height: 95vh; }
   .preview-compartir-imagen { min-height: 80px; }
 }
+
+/* Opciones para tocar en Buscar Personas (ejemplos y botones de la guía): antes usaban var(--borde), que no existe, y parecían texto suelto */
+.opcion-busqueda { border: 1px solid var(--purpura-ia, #8B5CF6); background: var(--purpura-claro, #EDE9FE); color: var(--purpura-hover, #7C3AED); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.opcion-busqueda:hover, .opcion-busqueda:focus-visible { background: var(--purpura-ia, #8B5CF6); color: #fff; outline: none; }
+.opcion-busqueda .conteo-opcion { opacity: .8; font-weight: 600; }
+.compartir-filtro-zona .conteo-zona { opacity: 1 !important; font-weight: 600; color: var(--purpura-hover, #7C3AED); }
+.compartir-filtro-zona.activo .conteo-zona { color: #fff; }
