@@ -52,6 +52,13 @@ function fake(falla) {
     es('los conteos se escriben en los 3 botones existentes', /\['local', 'regional', 'pais'\]\.forEach\(function\(nivel\)/.test(p1), true);
     es('sin número (null) el botón queda como siempre', /typeof c\[nivel\] !== 'number'\) return/.test(p1), true);
 
+    // --- aspecto: las opciones para tocar parecen botones (antes usaban var(--borde), que no existe, y parecían texto suelto) ---
+    var css = fs.readFileSync(path.join(__dirname, '..', 'css', 'estilos.css'), 'utf8');
+    es('los ejemplos y botones de la guía usan la clase opcion-busqueda', (p1.match(/class="opcion-busqueda"/g) || []).length, 2);
+    es('la clase tiene borde y fondo', /\.opcion-busqueda \{[^}]*border: 1px solid[^}]*background:/.test(css), true);
+    es('ya no queda var(--borde) sin valor de respaldo en los botones de zona', /\.compartir-filtro-zona \{[^}]*var\(--borde, #/.test(css), true);
+    es('el número del botón de zona se ve (sin opacidad baja)', /\.conteo-zona \{ opacity: 1/.test(css) || /\.compartir-filtro-zona \.conteo-zona \{ opacity: 1/.test(css), true);
+
     console.log(fallos ? 'HAY ' + fallos + ' FALLOS de ' + total + ' pruebas' : 'TODO BIEN: ' + total + ' de ' + total + ' pruebas');
     process.exit(fallos ? 1 : 0);
 })();
