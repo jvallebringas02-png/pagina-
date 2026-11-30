@@ -276,7 +276,8 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <textarea id="pubDescripcion" class="form-input" rows="3" maxlength="500" placeholder="Describe el estado, características, etc." oninput="PanelUsuario.sugerirCategoria(); document.getElementById('pubDescripcionContador').textContent = this.value.length + '/500';"></textarea>
 
 <label class="form-label" style="margin-top:14px;">Categoría <span id="pubCategoriaSugerida" style="font-weight:400;font-size:12px;color:var(--purpura-ia);"></span></label>
-<select id="pubCategoria" class="form-input">
+<select id="pubCategoria" class="form-input" onchange="PanelUsuario._catManual = !!this.value;">
+    <option value="" id="pubCategoriaElige">Elige una categoría</option>
     <option value="Tecnología">Tecnología</option>
     <option value="Hogar">Hogar</option>
     <option value="Ropa">Ropa</option>
@@ -609,6 +610,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <script src="js/i18n-guia-busqueda.js"></script>
 <script src="js/i18n-buscar-personas.js"></script>
 <script src="js/modules/guia-busqueda.js"></script>
+<script src="js/modules/interprete-idiomas.js"></script>
 <script src="js/modules/interprete-busqueda-personas.js"></script>
 <script src="js/modules/motor-busqueda-personas.js"></script>
 <script src="js/modules/motor-busqueda-personas-datos.js"></script>
