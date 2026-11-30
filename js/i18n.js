@@ -131,6 +131,14 @@ var CATEGORIAS_I18N = {
     ay: { "Tecnología": "Yatxatäwi Makina", "Hogar": "Uta", "Ropa": "Isi", "Deportes": "Anataña", "Vehículos": "Sarnaqäwinaka", "Transporte": "Apayaña", "Agro": "Yapu Irnaqaña", "Servicios": "Yanapt'awinaka", "Libros": "Qillqatanaka", "Otros": "Yaqhanaka" },
 };
 
+// Primera opción del selector de categoría al publicar ("Elige una categoría"). Quechua y aimara usan el español hasta que las revise un hablante.
+// REVISIÓN NATIVA PENDIENTE en ar, hi, bg, tr, ko, ja, zh, ru.
+var CATEGORIA_ELIGE_I18N = {
+    es: "Elige una categoría", en: "Choose a category", pt: "Escolha uma categoria", fr: "Choisissez une catégorie", de: "Kategorie wählen",
+    it: "Scegli una categoria", nl: "Kies een categorie", ru: "Выберите категорию", zh: "请选择分类", ja: "カテゴリを選んでください", ko: "카테고리를 선택하세요",
+    ar: "اختر فئة", hi: "श्रेणी चुनें", tr: "Bir kategori seçin", bg: "Изберете категория"
+};
+
 var MODALIDADES_I18N = {
     es: { venta: "Venta", trueque: "Trueque", donacion: "Donación", servicio: "Servicio" },
     en: { venta: "Sale", trueque: "Trade", donacion: "Donation", servicio: "Service" },
@@ -428,6 +436,7 @@ function changeLanguage(lang, nombre, elementoClic) {
     // Si el muro está mostrando el contenido informativo (usuario sin sesión, sin búsqueda
     // activa), hay que volver a pintarlo -- si no, se queda en el idioma con el que cargó
     // la página la primera vez, aunque el resto de la interfaz ya haya cambiado.
+    if (typeof PanelUsuario !== 'undefined' && PanelUsuario.rotularCategoria) PanelUsuario.rotularCategoria();
     if (typeof UIController !== 'undefined' && UIController.repintarVistaActual) {
         UIController.repintarVistaActual(lang);
     } else if (!usuarioActual && typeof ContenidoInfo !== 'undefined' && document.getElementById('articulosContainer')) {
@@ -517,6 +526,7 @@ function aplicarIdiomaSilencioso(lang) {
     if (selectedEl) selectedEl.textContent = nombre;
     document.querySelectorAll('.language-dropdown-item').forEach(function(i) { i.classList.remove('active'); });
     aplicarTraduccionUI(lang);
+    if (typeof PanelUsuario !== 'undefined' && PanelUsuario.rotularCategoria) PanelUsuario.rotularCategoria();
     if (typeof UIController !== 'undefined' && UIController.repintarVistaActual) {
         UIController.repintarVistaActual(lang);
     } else if (!usuarioActual && typeof ContenidoInfo !== 'undefined' && document.getElementById('articulosContainer')) {
