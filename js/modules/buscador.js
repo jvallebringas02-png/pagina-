@@ -81,45 +81,68 @@ var BuscadorMotor = {
     // PanelUsuario.sugerirCategoria() (panel-usuario-3.js), solo para sugerir categoría al publicar.
     // Se centraliza aquí para que el buscador también sepa que "zapatos" es un tipo de "Ropa",
     // y panel-usuario-3.js ahora apunta a esta misma lista en vez de tener su propia copia.
+    // Palabras de cada categoría, en español e inglés (sin tildes; una forma por palabra, el singular se resuelve solo).
+    // Una palabra que no esté aquí no tiene categoría: la persona la elige con el selector al publicar.
     MAPA_CATEGORIAS: {
-        'Tecnología': ['celular','iphone','android','laptop','computadora','tablet','audifono','tv','televisor','consola','playstation','xbox'],
-        'Hogar': ['mueble','sofa','mesa','silla','refrigeradora','cocina','lavadora','microondas','decoracion'],
-        'Ropa': ['camisa','polo','pantalon','zapato','zapatilla','casaca','vestido','chompa','ropa','correa','cartera','mochila','lentes','reloj','gorra','cinturon','bolso'],
-        'Deportes': ['bicicleta','pesas','balon','pelota','raqueta','patines','gimnasio'],
-        'Vehículos': ['auto','carro','moto','camioneta','vehiculo','placa'],
-        'Agro': ['papa','uva','semilla','fruta','verdura','cosecha','ganado','abono'],
-        'Servicios': ['reparacion','gasfitero','electricista','clases','asesoria','instalacion','mantenimiento'],
-        'Libros': ['libro','novela','texto escolar','cuaderno']
+        'Tecnología': ['celular','iphone','android','laptop','computadora','tablet','audifono','audifonos','tv','televisor','television','consola','playstation','xbox',
+            'smartphone','telefono','monitor','teclado','mouse','impresora','camara','auricular','parlante','cargador','smartwatch','proyector','router',
+            'phone','computer','headphones','headphone','earbuds','console','keyboard','printer','camera','speaker','charger','projector'],
+        'Hogar': ['mueble','sofa','mesa','silla','refrigeradora','cocina','lavadora','microondas','decoracion',
+            'cama','colchon','ropero','escritorio','lampara','cortina','alfombra','refrigerador','licuadora','estufa','horno',
+            'furniture','couch','table','chair','fridge','refrigerator','kitchen','washer','washing machine','microwave','decor','bed','mattress','wardrobe','desk','lamp','curtain','rug','blender','stove','oven'],
+        'Ropa': ['camisa','polo','pantalon','zapato','zapatilla','casaca','vestido','chompa','ropa','correa','cartera','mochila','lentes','lente','reloj','gorra','cinturon','bolso',
+            'camiseta','blusa','falda','jean','short','sandalia','bota','abrigo','gafas','sombrero','bufanda',
+            'shirt','tshirt','pants','shoes','shoe','sneakers','jacket','dress','sweater','clothes','clothing','belt','bag','backpack','glasses','watch','cap','hat','scarf','boots','jeans','skirt','coat'],
+        'Deportes': ['bicicleta','pesas','pesa','balon','pelota','raqueta','patines','gimnasio',
+            'futbol','mancuerna','skate','patineta','yoga','casco','guantes',
+            'bicycle','bike','ball','racket','skates','gym','dumbbell','weights','skateboard','helmet','gloves'],
+        'Vehículos': ['auto','carro','moto','camioneta','vehiculo','placa',
+            'scooter','llanta','repuesto','motocicleta','automovil','camion','bus','autobus','neumatico',
+            'car','motorcycle','truck','van','vehicle','tire','tires','spare parts'],
+        'Agro': ['papa','uva','semilla','fruta','verdura','cosecha','ganado','abono',
+            'maiz','arroz','palta','tomate','cebolla','leche','queso','huevo','miel','cafe','mango','platano','limon',
+            'potato','grape','seeds','fruit','vegetables','harvest','cattle','fertilizer','corn','rice','avocado','tomato','onion','milk','cheese','egg','honey','coffee','banana','lemon'],
+        'Servicios': ['reparacion','gasfitero','electricista','clases','clase','asesoria','instalacion','mantenimiento',
+            'curso','idioma','ingles','consultoria','limpieza','delivery','pintura','carpintero','plomero','diseno','traduccion',
+            'repair','plumber','electrician','classes','course','consulting','installation','maintenance','cleaning','painting','carpenter','design','translation','tutoring'],
+        'Libros': ['libro','novela','texto escolar','cuaderno',
+            'revista','comic','enciclopedia','diccionario','biografia','autobiografia',
+            'book','novel','notebook','magazine','encyclopedia','dictionary','biography','textbook']
     },
-    normalizar: function(t) { return t ? t.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '').trim() : ''; },
-    // Dado un texto libre ("busco zapatos para correr"), devuelve la categoría real a la que
-    // pertenece según MAPA_CATEGORIAS (ej: "Ropa"), o null si ninguna palabra coincide. Compara
-    // por palabra completa (con espacios alrededor) para no confundir "auto" dentro de "automóvil"
-    // con otra cosa, y se queda con la coincidencia más larga/específica si hay varias.
-    resolverCategoriaDesdeTexto: function(texto) {
-        var textoNorm = this.normalizar(texto);
-        if (!textoNorm) return null;
-        // Variantes de cada palabra del texto: la palabra tal cual, y su forma singular si
-        // termina en "s" (misma regla que ya usa calcularPuntaje para plurales) -- así "zapatos"
-        // encuentra "zapato" en MAPA_CATEGORIAS sin tener que listar cada plural a mano.
-        var variantes = {};
-        textoNorm.split(' ').forEach(function(palabra) {
-            if (palabra.length <= 2) return;
-            variantes[palabra] = true;
-            if (palabra.length > 4 && palabra.charAt(palabra.length - 1) === 's') variantes[palabra.slice(0, -1)] = true;
-        });
-        var self = this, categoriaEncontrada = null, masLargo = 0;
-        Object.keys(this.MAPA_CATEGORIAS).forEach(function(categoria) {
-            self.MAPA_CATEGORIAS[categoria].forEach(function(palabra) {
-                var palabraNorm = self.normalizar(palabra);
-                if (variantes[palabraNorm] && palabraNorm.length > masLargo) {
-                    categoriaEncontrada = categoria;
-                    masLargo = palabraNorm.length;
-                }
+    normalizar: function(t) { return t ? t.toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, '').trim() : ''; },
+    // ÚNICA función que decide la categoría a partir de un texto (publicar, buscar y el motor de personas usan esta).
+    // Sin tildes, palabra completa (no "auto" dentro de "autor"), singular y plural, y gana la PRIMERA palabra del texto
+    // que tenga categoría ("mesa para laptop" -> Hogar; "funda de laptop para mesa" -> Tecnología).
+    // Devuelve el nombre de la categoría o null.
+    categoriaDeTexto: function(texto) {
+        var n = this.normalizar(texto).replace(/\s+/g, ' ');
+        if (!n) return null;
+        var palabras = n.split(' ');
+        var mapa = this.MAPA_CATEGORIAS, self = this;
+        var simples = {}, frases = [];
+        Object.keys(mapa).forEach(function(cat) {
+            mapa[cat].forEach(function(w) {
+                var k = self.normalizar(w);
+                if (!k) return;
+                if (k.indexOf(' ') !== -1) frases.push({ k: k, cat: cat }); else if (!simples[k]) simples[k] = cat;
             });
         });
-        return categoriaEncontrada;
+        for (var i = 0; i < palabras.length; i++) {
+            var w = palabras[i];
+            if (w.length < 2) continue;
+            // frases de varias palabras que empiezan aquí ("texto escolar")
+            var resto = ' ' + palabras.slice(i).join(' ') + ' ';
+            for (var f = 0; f < frases.length; f++) {
+                if (resto.indexOf(' ' + frases[f].k + ' ') === 0) return frases[f].cat;
+            }
+            var variantes = [w];
+            if (w.length > 3 && w.charAt(w.length - 1) === 's') variantes.push(w.slice(0, -1));
+            if (w.length > 4 && /es$/.test(w)) variantes.push(w.slice(0, -2));
+            for (var v = 0; v < variantes.length; v++) if (simples[variantes[v]]) return simples[variantes[v]];
+        }
+        return null;
     },
+    resolverCategoriaDesdeTexto: function(texto) { return this.categoriaDeTexto(texto); },
     tokenizar: function(texto) { var n = this.normalizar(texto); if (!n) return []; return n.split(' ').filter(function(t) { return t.length > 2 && !this.STOPWORDS.has(t); }.bind(this)).map(function(t) { return this.JERGA[t] || t; }.bind(this)); },
     construirIndice: function(articulos) { this.catalogo = articulos; },
     // Sinónimos completos de un token: antes solo se traducía la palabra de búsqueda a UNA forma
@@ -603,3 +626,5 @@ var TraduccionProductos = {
         }
     }
 };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = BuscadorMotor;

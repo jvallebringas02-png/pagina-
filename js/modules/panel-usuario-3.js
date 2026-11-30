@@ -68,7 +68,8 @@ Object.assign(PanelUsuario, {
             document.getElementById('pubTituloContador').textContent = (p.titulo || '').length + '/100';
             document.getElementById('pubDescripcion').value = p.descripcion || '';
             document.getElementById('pubDescripcionContador').textContent = (p.descripcion || '').length + '/500';
-            document.getElementById('pubCategoria').value = p.categoria || 'Tecnología';
+            document.getElementById('pubCategoria').value = p.categoria || '';
+            PanelUsuario._catManual = !!p.categoria; PanelUsuario.rotularCategoria();
 
             if (!esServicio) {
                 document.getElementById('pubModalidad').value = p.modalidad || 'venta';
@@ -433,18 +434,24 @@ Object.assign(PanelUsuario, {
     // MAPA_CATEGORIAS ya no vive aquí -- se centralizó en BuscadorMotor.MAPA_CATEGORIAS
     // (buscador.js), para que "publicar" y "buscar" usen siempre la misma lista de palabras.
 
+    // Texto de "Elige una categoría" en el idioma de la página (CATEGORIA_ELIGE_I18N, i18n.js)
+    textoEligeCategoria: function() {
+        var lang = (typeof obtenerIdiomaPreferido === 'function') ? obtenerIdiomaPreferido() : 'es';
+        return (typeof CATEGORIA_ELIGE_I18N !== 'undefined' && (CATEGORIA_ELIGE_I18N[lang] || CATEGORIA_ELIGE_I18N.es)) || 'Elige una categoría';
+    },
+    rotularCategoria: function() {
+        var o = document.getElementById('pubCategoriaElige');
+        if (o) o.textContent = PanelUsuario.textoEligeCategoria();
+    },
+    _catManual: false,
+
     sugerirCategoria: function() {
-        var texto = ((document.getElementById('pubTitulo').value || '') + ' ' + (document.getElementById('pubDescripcion').value || '')).toLowerCase();
-        if (!texto.trim()) { document.getElementById('pubCategoriaSugerida').textContent = ''; return; }
-        var mapaCategorias = (typeof BuscadorMotor !== 'undefined') ? BuscadorMotor.MAPA_CATEGORIAS : {};
-        var mejorCategoria = null;
-        for (var cat in mapaCategorias) {
-            var palabras = mapaCategorias[cat];
-            for (var i = 0; i < palabras.length; i++) {
-                if (texto.indexOf(palabras[i]) !== -1) { mejorCategoria = cat; break; }
-            }
-            if (mejorCategoria) break;
-        }
+        var titulo = document.getElementById('pubTitulo').value || '', descripcion = document.getElementById('pubDescripcion').value || '';
+        if (!(titulo + descripcion).trim()) { document.getElementById('pubCategoriaSugerida').textContent = ''; return; }
+        // Misma función que usa el buscador (buscador.js): sin tildes, palabra completa, gana la primera palabra. El título manda sobre la descripción.
+        var mejorCategoria = (typeof BuscadorMotor !== 'undefined') ? (BuscadorMotor.categoriaDeTexto(titulo) || BuscadorMotor.categoriaDeTexto(descripcion)) : null;
+        // Si la persona ya eligió la categoría a mano, no se la cambiamos
+        if (PanelUsuario._catManual) { document.getElementById('pubCategoriaSugerida').textContent = ''; return; }
         if (mejorCategoria) {
             document.getElementById('pubCategoria').value = mejorCategoria;
             document.getElementById('pubCategoriaSugerida').textContent = '✨ Categoría detectada: ' + mejorCategoria;
@@ -497,6 +504,7 @@ Object.assign(PanelUsuario, {
         var declaracion = document.getElementById('pubDeclaracionJurada').checked;
 
         if (!titulo) { mostrarError('El título es obligatorio'); return; }
+        if (!categoria) { mostrarError(PanelUsuario.textoEligeCategoria()); return; }
         if (!esServicio && modalidad === 'venta' && !precio) { mostrarError('Ingresa un precio para la venta'); return; }
         if (!declaracion) { mostrarError('Debes aceptar la Declaración Jurada para publicar'); return; }
         var totalFotos = (this._fotosExistentesEdit || []).length + this._fotosSeleccionadas.length;
@@ -774,7 +782,9 @@ Object.assign(PanelUsuario, {
         document.getElementById('pubTituloContador').textContent = '0/100';
         document.getElementById('pubDescripcion').value = '';
         document.getElementById('pubDescripcionContador').textContent = '0/500';
-        document.getElementById('pubCategoria').value = 'Tecnología';
+        document.getElementById('pubCategoria').value = '';
+        PanelUsuario._catManual = false; PanelUsuario.rotularCategoria();
+        document.getElementById('pubCategoriaSugerida').textContent = '';
         document.getElementById('pubModalidad').value = 'venta';
         document.getElementById('pubPrecio').value = '';
         document.getElementById('pubCantidad').value = '';
@@ -1681,15 +1691,7 @@ Object.assign(PanelUsuario, {
 
     // Respaldo sin conexión a IA: diccionario de palabras clave (el que ya existía)
     detectarCategoriaPorDiccionario: function(texto) {
-        texto = (texto || '').toLowerCase();
-        var mapaCategorias = (typeof BuscadorMotor !== 'undefined') ? BuscadorMotor.MAPA_CATEGORIAS : {};
-        for (var cat in mapaCategorias) {
-            var palabras = mapaCategorias[cat];
-            for (var i = 0; i < palabras.length; i++) {
-                if (texto.indexOf(palabras[i]) !== -1) return cat;
-            }
-        }
-        return null;
+        return (typeof BuscadorMotor !== 'undefined') ? BuscadorMotor.categoriaDeTexto(texto) : null;
     },
 
     // Traduce el nivel de zona pedido a una lista de IDs de localidades que califican,

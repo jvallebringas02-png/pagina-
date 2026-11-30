@@ -45,8 +45,10 @@ var MotorBusquedaPersonas = (function () {
     var ROLES_CON_PUBLICACIONES = /^(emprendedor|vendedor|comerciante|artesano)/;
 
     // ---------- texto ----------
-    function sinTildes(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-    function norm(s) { return sinTildes(s).toLowerCase().replace(/[^a-z0-9ñ\s@._-]/g, ' ').replace(/\s+/g, ' ').trim(); }
+    // Solo las letras latinas se descomponen (é, ñ, ü); kana, hangul, cirílico, árabe, hindi y chino se dejan tal cual
+    function sinTildes(s) { return String(s == null ? '' : s).replace(/[\u00c0-\u024f\u1e00-\u1eff]/g, function (c) { return c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }).replace(/[\u0300-\u036f]/g, ''); }
+    // Letras de cualquier escritura: antes solo quedaban a-z y los nombres en ruso, chino, árabe, hindi, japonés o coreano no se podían buscar
+    function norm(s) { return sinTildes(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s@._-]/gu, ' ').replace(/\s+/g, ' ').trim(); }
     // "🌍 Global", "null" y vacíos no son una ciudad
     function ciudadLimpia(c) {
         var n = norm(c);
@@ -477,7 +479,11 @@ var MotorBusquedaPersonas = (function () {
         ((datos && datos.perfiles) || []).forEach(function (u) {
             if (!u || u.id === yoId) return;
             [u.nombres, u.apellidos].forEach(function (campo) {
-                String(campo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[\s'’-]+/).forEach(function (w) { if (w.length >= 3 && /^[a-z]+$/.test(w)) set[w] = true; });
+                String(campo || '').replace(/[\u00c0-\u024f]/g, function (c) { return c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }).toLowerCase().split(/[\s'’-]+/).forEach(function (w) {
+                    // letras latinas: 3 o más; otras escrituras (ruso, árabe, chino...): 2 o más
+                    w = w.replace(/[^\p{L}\p{M}]/gu, '');
+                    if (w.length >= (/^[a-z]+$/.test(w) ? 3 : 2)) set[w] = true;
+                });
             });
         });
         return function (w) { return set[w] === true; };

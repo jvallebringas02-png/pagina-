@@ -29,7 +29,10 @@ var InterpreteBusquedaPersonas = (function () {
     var PALABRAS_PERSONA = /\b(usuario(s)?|persona(s)?|gente|miembro(s)?|cuenta(s)?|alguien)\b/g;
 
     // ---------- utilidades de texto ----------
-    function sinTildes(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+    // Solo se descomponen las letras latinas (é, ñ, ü...). Kana, hangul, cirílico, árabe y hindi se dejan tal cual: antes se rompían (を -> + marca suelta).
+    function sinTildes(s) {
+        return String(s || '').replace(/[\u00c0-\u024f\u1e00-\u1eff]/g, function (c) { return c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }).replace(/[\u0300-\u036f]/g, '');
+    }
     function normalizar(s) { return sinTildes(s).toLowerCase(); }
     // Quita letras repetidas SOLO en palabras largas (cocainaa -> cocaina); "weed" o "amo" no se tocan.
     function colapsarLargas(s) {
@@ -103,7 +106,7 @@ var InterpreteBusquedaPersonas = (function () {
 
     // ---------- entendimiento de la frase ----------
     function limpiarNombre(s) {
-        return String(s || '').replace(/[^\p{L}\p{N}\-'’ ]/gu, ' ').replace(/\s+/g, ' ').trim();
+        return String(s || '').replace(/[^\p{L}\p{M}\p{N}\-'’ ]/gu, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function fichaNueva(texto) {
@@ -178,21 +181,36 @@ var InterpreteBusquedaPersonas = (function () {
 
     // Separa lo que sobró en: nombre (lo que parece nombre), sin (lo que no se entendió) y oferta (palabras de producto sueltas).
     function separarNombre(rest, contexto, vocab, sing) {
+        var otros = idiomasDe(contexto);
         var orig = rest.split(' ').filter(Boolean);
         var conoce = typeof contexto.esNombreConocido === 'function' ? function (w) { try { return !!contexto.esNombreConocido(w); } catch (e) { return false; } } : null;
-        var nombres = [], sin = [], prod = [], hayConocido = false, hayMayus = false;
+        var nombres = [], sin = [], prod = [], hayConocido = false, hayMayus = false, soloPedido = true;
         orig.forEach(function (w) {
-            var n = normalizar(w).replace(/[^a-z]/g, '');
+            var n = normalizar(w).replace(/[^\p{L}\p{M}]/gu, '');
             if (!n) { nombres.push(w); return; }
+            var mayus0 = /^\p{Lu}/u.test(w);
             if (conoce && conoce(n)) { nombres.push(w); hayConocido = true; return; }
-            if (NO_NOMBRE.test(n)) { sin.push(w); return; }
+            // palabras de pedido de cualquier idioma (en minúscula)
+            // Una palabra con mayúscula nunca se descarta: puede ser un nombre ("Sean", "Ara", "Ma"). Las palabras de pedido se escriben en minúscula.
+            if ((NO_NOMBRE.test(n) || (otros && otros.noNombre[n] === true)) && !mayus0) { sin.push(w); return; }
+            soloPedido = false; // lo que se agregue a 'sin' desde aquí no es una palabra de pedido
+            // chino y japonés no usan espacios: un trozo largo que ningún perfil tiene es una frase, no un nombre
+            if (/[\u3040-\u30ff\u3400-\u9fff]/.test(n) && n.length > 6) { sin.push(w); return; }
             if (vocab.indexOf(sing(n)) !== -1) { prod.push(w); return; }
             if (/^\p{Lu}/u.test(w)) hayMayus = true;
             nombres.push(w);
         });
         // 3 palabras o más, todas en minúscula y ninguna es un nombre real: es una frase, no un nombre
         if (conoce && nombres.length >= 3 && !hayConocido && !hayMayus) { sin = sin.concat(nombres); nombres = []; }
-        return { nombre: nombres.join(' '), sin: sin.join(' ') || null, oferta: prod.join(' ') || null };
+        return { nombre: nombres.join(' '), sin: sin.join(' ') || null, oferta: prod.join(' ') || null, soloPedido: soloPedido };
+    }
+
+    // Patrones de otros idiomas (interprete-idiomas.js). Se cargan una vez; si el archivo no está, el intérprete sigue solo en español.
+    function idiomasDe(contexto) {
+        var II = contexto && contexto.idiomas;
+        if (!II && typeof InterpreteIdiomas !== 'undefined') II = InterpreteIdiomas;
+        if (!II && typeof require === 'function') { try { II = require('./interprete-idiomas.js'); } catch (e) { II = null; } }
+        try { return II && II.compilar ? II.compilar() : null; } catch (e2) { return null; }
     }
 
     // Verbos de oficio ("alguien que arregle celulares"): raíz -> lo que se ofrece si no dicen qué
@@ -276,6 +294,35 @@ var InterpreteBusquedaPersonas = (function () {
         // AMPLIAR: "cerca donde vivo", "que viva cerca", "mi barrio", "mis vecinos"... significan la localidad guardada de quien busca
         if (contexto.ampliar === true && !ficha.zona) {
             if (tomar(/\b(?:(?:que\s+)?(?:vivan?|viva|vive|residan?)\s+(?:cerca|por\s+aqui|aqui)|cerca\s+(?:de\s+)?(?:donde|dnd)\s+(?:vivo|estoy|resido|me\s+encuentro)|(?:de|en|por)\s+(?:donde|dnd)\s+(?:vivo|estoy|resido)|(?:donde|dnd)\s+(?:vivo|estoy|resido)|cerca\s+de\s+(?:aqui|mi\s+casa)|por\s+aqui(?:\s+cerca)?|por\s+mi\s+casa|aqui\s+nomas|(?:de|en|por)\s+mi\s+(?:barrio|distrito|vecindario|urbanizacion|sector)|mi\s+(?:barrio|distrito|vecindario|urbanizacion)|mis\s+vecinos|vecinos)\b/)) ficha.zona = 'local';
+        }
+        // AMPLIAR en otros idiomas (interprete-idiomas.js): "near me", "près de chez moi", "近くで", "рядом со мной"... el mismo significado que en español
+        if (contexto.ampliar === true) {
+            var ID = idiomasDe(contexto);
+            if (ID) {
+                // Si ya se entendió algo (zona, orden, lo que vende) el relleno puede comerse el resto de la frase ("i want to see people" + "near me").
+                // Si no, nunca se come toda la frase: un nombre como "Ara" no desaparece.
+                var claro = function () { return !!(ficha.zona || ficha.orden || ficha.oferta || ficha.no_disponible || ficha.hace.length); };
+                var tomarSiQueda = function (re) {
+                    var v = vivo(), m = re.exec(v);
+                    if (!m || !m[0]) return false;
+                    if (!claro() && !(v.slice(0, m.index) + ' ' + v.slice(m.index + m[0].length)).trim()) return false;
+                    return tomar(re);
+                };
+                if (!ficha.zona) ID.local.some(function (re) { if (tomar(re)) { ficha.zona = 'local'; return true; } return false; });
+                ID.nuevos.forEach(function (re) { tomar(re, function () { ficha.orden = 'recientes'; }); });
+                ID.noExiste.forEach(function (re) { tomar(re, function (m) { if (!ficha.no_disponible) ficha.no_disponible = String(m[1] || m[0]).replace(/\s+/g, ' ').trim(); }); });
+                ID.genericos.forEach(function (re) { tomar(re); });
+                ID.vende.forEach(function (re) {
+                    tomar(re, function (m) {
+                        if (ficha.hace.indexOf('vende') === -1) ficha.hace.push('vende');
+                        var que = m[1] || '', donde = m[2] || '';
+                        if (que && !ficha.oferta) { var a = m.index + m[0].indexOf(que); ficha.oferta = limpiarNombre(tramoVivo(a, a + que.length)).replace(/^(?:des|du|de la|de l['’]|un|une|some|a|an|the|le|la|les|i|gli|dei|delle|os|as|um|uma|uns|umas|einen|eine|ein|een)\s+/i, '') || null; }
+                        if (donde && !ficha.lugar) { var b = m.index + m[0].lastIndexOf(donde); ficha.lugar = limpiarNombre(tramoVivo(b, b + donde.length)) || null; }
+                    });
+                });
+                // el relleno va al final porque algunos idiomas lo ponen después ("マリオを近くで探して") y la zona ya salió
+                for (var pasada = 0; pasada < 2; pasada++) ID.relleno.forEach(tomarSiQueda);
+            }
         }
         // 16/11: "mi localidad o ciudad", "mi ciudad o país", "mi país y ciudad": el segundo lugar no es un nombre. Se queda la zona más amplia.
         if (ficha.zona && ficha.zona !== 'mundial') {
@@ -424,7 +471,9 @@ var InterpreteBusquedaPersonas = (function () {
         if (contexto.red === true && rest && !ficha.nombre && !ficha.usuario && !ficha.iniciales) {
             var rr = separarNombre(rest, contexto, vocab, sing);
             rest = rr.nombre;
-            if (rr.sin) ficha.sin_entender = rr.sin;
+            // Si ya se entendió qué se busca (zona, orden, lo que vende) y lo que sobró son solo palabras de pedido ("list", "of", "moi"), no se avisa de nada
+            var claroYa = ficha.zona || ficha.orden || ficha.oferta || ficha.hace.length || ficha.no_disponible;
+            if (rr.sin && !(claroYa && !rr.nombre && rr.soloPedido)) ficha.sin_entender = rr.sin;
             if (rr.oferta && !ficha.oferta) ficha.oferta = rr.oferta;
         }
         ficha.nombre = rest || ficha.nombre || null;
