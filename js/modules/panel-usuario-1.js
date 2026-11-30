@@ -649,7 +649,7 @@ var PanelUsuario = {
                 var b = document.getElementById('filtroZona-' + nivel + '-panelPersonas'); // la pantalla pudo cambiar mientras se leía
                 if (!b || typeof c[nivel] !== 'number') return;
                 if (b.dataset.base === undefined) b.dataset.base = b.textContent;
-                b.innerHTML = PanelUsuario.escHtml(b.dataset.base) + ' <span class="conteo-zona" style="opacity:.6;">(' + c[nivel] + ')</span>';
+                b.innerHTML = PanelUsuario.escHtml(b.dataset.base) + ' <span class="conteo-zona">(' + c[nivel] + ')</span>';
             });
         } catch (e) { console.warn('No se pudieron contar las personas por zona:', e); }
     },
@@ -660,7 +660,7 @@ var PanelUsuario = {
             '<div id="panelPersonasSugerencias" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 12px 16px;"></div>';
         this._cargarSugerenciasPanelPersonas();
     },
-    _estiloBotonPanelPersonas: 'border:1px solid var(--borde);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;',
+    _estiloBotonPanelPersonas: '', // el aspecto está en la clase .opcion-busqueda (css/estilos.css)
     _cargarSugerenciasPanelPersonas: async function() {
         var self = this;
         if (typeof MotorBusquedaPersonasDatos === 'undefined' || typeof MotorBusquedaPersonasDatos.sugerencias !== 'function' || typeof InterpreteBusquedaPersonas === 'undefined') return;
@@ -670,7 +670,7 @@ var PanelUsuario = {
             if (!el || !lista || !lista.length) return;
             this._sugerenciasPanelPersonas = lista;
             el.innerHTML = lista.map(function(sg, i) {
-                return '<button type="button" style="' + self._estiloBotonPanelPersonas + '" onclick="PanelUsuario.usarSugerenciaPanelPersonas(' + i + ')">' + self.escHtml(sg.etiqueta) + ' <span style="opacity:.6;">(' + sg.total + ')</span></button>';
+                return '<button type="button" class="opcion-busqueda" onclick="PanelUsuario.usarSugerenciaPanelPersonas(' + i + ')">' + self.escHtml(sg.etiqueta) + ' <span class="conteo-opcion">(' + sg.total + ')</span></button>';
             }).join('');
         } catch (e) { console.warn('No se pudieron armar las sugerencias de búsqueda de personas:', e); }
     },
@@ -778,7 +778,7 @@ var PanelUsuario = {
             if (alts.length) {
                 h += (r.guia && r.guia.paso === 'preguntar' ? '' : '<div style="font-size:12px;color:var(--texto-secundario);margin:12px 0 6px;text-align:center;">' + eBP('peroPuedo') + '</div>') +
                     '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">' + alts.map(function(a, i) {
-                        return '<button type="button" style="' + self._estiloBotonPanelPersonas + '" onclick="PanelUsuario.usarAlternativaPanelPersonas(' + i + ')">' + self.escHtml(a.etiqueta) + ' <span style="opacity:.6;">(' + a.total + ')</span></button>';
+                        return '<button type="button" class="opcion-busqueda" onclick="PanelUsuario.usarAlternativaPanelPersonas(' + i + ')">' + self.escHtml(a.etiqueta) + ' <span class="conteo-opcion">(' + a.total + ')</span></button>';
                     }).join('') + '</div>';
             } else if (sinSalida) {
                 h += '<div style="font-size:12px;color:var(--texto-secundario);margin:12px 0 6px;text-align:center;">' + eBP('pruebaEstas') + '</div>' +
