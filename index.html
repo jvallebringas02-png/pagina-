@@ -191,6 +191,13 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <button class="user-menu-item" data-action="config" onclick="PanelUsuario.menuClick('config')"><span>⚙️</span> <span id="menuTextConfig">Configuración</span></button>
 <button class="user-menu-item" data-action="admin" id="adminMenuItem" style="display:none;" onclick="PanelUsuario.menuClick('admin')"><span>🛠️</span> Administrador</button>
 </nav>
+<!-- En celular la columna derecha no se muestra: los mismos enlaces van en el menú que se abre con el botón morado -->
+<div class="panel-ayuda panel-ayuda-movil" id="panelAyudaMovil">
+<a href="#" onclick="Institucional.iniciarReclamoGuiado(); return false;">📖 <span id="ayudaReclamosMovil">Libro de Reclamaciones</span></a>
+<a href="#" onclick="Institucional.iniciarContactoGuiado(); return false;">✉️ <span id="ayudaContactoMovil">Comunícate con el Administrador</span></a>
+<a href="#" onclick="Institucional.mostrarTerminos(); return false;">📄 <span id="ayudaTerminosMovil">Términos y condiciones</span></a>
+<a href="#" onclick="Institucional.iniciarSeguridadGuiado(); return false;">🔒 <span id="ayudaSeguridadMovil">Seguridad</span></a>
+</div>
 <div class="panel-card">
 <div class="panel-card-title">📍 <span id="panelTextAlcance">Tu Alcance</span></div>
 <div id="alcanceContent" style="font-size:13px;color:var(--texto-secundario);line-height:1.6;">Cargando ubicación...</div>
@@ -213,6 +220,13 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 
 <aside class="user-panel-right" id="userPanelRight">
 <div id="assistantSlotRight"></div>
+<!-- Ayuda y legal: los enlaces del pie, a la vista sin bajar el muro (BITACORA-MURO-Y-AYUDA.md) -->
+<div class="panel-ayuda" id="panelAyuda">
+<a href="#" onclick="Institucional.iniciarReclamoGuiado(); return false;">📖 <span id="ayudaReclamos">Libro de Reclamaciones</span></a>
+<a href="#" onclick="Institucional.iniciarContactoGuiado(); return false;">✉️ <span id="ayudaContacto">Comunícate con el Administrador</span></a>
+<a href="#" onclick="Institucional.mostrarTerminos(); return false;">📄 <span id="ayudaTerminos">Términos y condiciones</span></a>
+<a href="#" onclick="Institucional.iniciarSeguridadGuiado(); return false;">🔒 <span id="ayudaSeguridad">Seguridad</span></a>
+</div>
 <div id="sponsorsSlotRight"></div>
 <div class="panel-card">
 <div class="panel-card-title">🔥 Tendencias locales</div>
@@ -220,7 +234,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 </div>
 </aside>
 </div>
-<button class="floating-chat-btn" id="floatingChatBtn" onclick="toggleChatFlotante()" title="Mensajes">
+<button class="floating-chat-btn" id="floatingChatBtn" onclick="toggleChatFlotante()" title="Mensajes" aria-label="Mensajes">
     💬<span class="floating-chat-badge" id="floatingChatBadge">0</span>
 </button>
 <div class="floating-chat-window" id="floatingChatWindow">
