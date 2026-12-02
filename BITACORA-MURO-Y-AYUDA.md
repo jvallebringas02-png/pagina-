@@ -13,6 +13,11 @@ Quien está en el panel tenía que recorrer todo el muro (10 publicaciones de un
 5. **Botón verde de mensajes:** `aria-label="Mensajes"` (antes solo tenía `title`).
 6. **Espacio abajo:** el pie tiene 90 px más de margen inferior y el paginador 70 px, para que el botón verde no tape la última línea ni el botón "›" en pantallas estrechas.
 
+## Ajuste posterior: iconos
+Al probar en pueba02 se vio que 📖, ✉️ y 📄 salían como cuadros vacíos en Windows/Brave (🔒 sí). Los emojis dependen de la fuente de cada equipo. Ahora los enlaces usan iconos de Font Awesome 6.4.0 (`fa-book`, `fa-envelope`, `fa-file-lines`, `fa-lock`), que la página ya carga y usa en otros botones. Solo cambian `index.html` y `css/estilos.css` (clase `.panel-ayuda-icono`). Se probó el código en Node, **no la imagen de los iconos**, porque el entorno de prueba no tiene internet para bajar Font Awesome: hay que mirarlo en pueba02.
+
+**Aviso de subida:** este parche incluye `css/estilos.css` y debe quedar dentro de la carpeta `css`. La primera vez no se reemplazó y por eso los enlaces salieron sin estilo y repetidos.
+
 ## Decisiones
 - **6 y no 5:** una publicación más por visita; el pie sigue cerca. Un solo número en el código si se quiere cambiar.
 - **Debajo del asistente y no arriba:** arriba empujaba el asistente unos 270 px y su caja de escribir quedaba casi cortada en 700 px de alto.
