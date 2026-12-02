@@ -220,7 +220,7 @@ var PanelUsuario = {
 
     // === FEED === [FASE 4 - Feed Social / FASE 8 - Feed Algorítmico]
     feedPagina: 1,
-    feedTamanoPagina: 10,
+    feedTamanoPagina: 6, // antes 10: con 6 el pie de página queda a unas 4 pantallas (BITACORA-MURO-Y-AYUDA.md)
     autoresCacheGlobal: {},
     
     obtenerAutor: async function(uid) {
@@ -393,7 +393,7 @@ var PanelUsuario = {
     // === CACHÉ DEL MURO (solo la 1.ª carga tras abrir/refrescar el panel) ===
     // Se guarda el HTML de la página 1 del muro; al refrescar se pinta al instante y luego se reemplaza por lo nuevo.
     _primerFeed: true,
-    _claveCacheFeed: function() { return (typeof usuarioActual !== 'undefined' && usuarioActual && usuarioActual.id) ? 'remarket_feed_cache_' + usuarioActual.id : null; },
+    _claveCacheFeed: function() { return (typeof usuarioActual !== 'undefined' && usuarioActual && usuarioActual.id) ? 'remarket_feed_cache_p' + this.feedTamanoPagina + '_' + usuarioActual.id : null; }, // el tamaño va en la clave: al cambiarlo no se reutiliza el HTML guardado con otro tamaño
     _leerCacheFeed: function() {
         try {
             var k = this._claveCacheFeed(); if (!k) return null;
