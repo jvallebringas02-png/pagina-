@@ -18,7 +18,7 @@ La lista de chats (ventanita del botón verde 💬 y pantalla "Mensajes") ahora 
 Base de datos, SQL, abrir/escribir/traducir mensajes, moderación. Solo cambia cómo se ve y filtra la lista.
 
 ## Ajuste posterior
-El buscador lleva `autocomplete="off"` y marcas `data-lpignore`/`data-1p-ignore` para que extensiones del navegador (alias de correo, gestores de claves) no le pongan sus ofertas encima. Es de la extensión, no de la página.
+El buscador es de tipo texto (no "search") y lleva `autocomplete="off"` más marcas para Proton Pass, Bitwarden, 1Password y LastPass, para que esas extensiones no le pongan ofertas de alias encima. Es de la extensión, no de la página.
 
 ## Límites
 - Los textos nuevos ("Buscar en mensajes", "Todos", "No leídos", "Ver todo en Mensajes", "ayer") están en español; el resto del chat también estaba fijo en español. Traducirlos queda pendiente.
