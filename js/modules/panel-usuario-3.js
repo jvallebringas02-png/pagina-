@@ -875,7 +875,7 @@ Object.assign(PanelUsuario, {
     // Barra de arriba de la lista de chats (estilo Messenger): buscador + pestañas Todos / No leídos
     _herramientasConversaciones: function(modo, totalNoLeidos) {
         return '<div class="conv-tools">' +
-            '<input type="search" class="conv-buscador" id="convBuscador-' + modo + '" name="buscar-chats" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
+            '<input type="text" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" autocomplete="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
             '<div class="conv-tabs">' +
             '<button type="button" class="conv-tab activo" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">Todos</button>' +
             '<button type="button" class="conv-tab" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">No leídos' + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
