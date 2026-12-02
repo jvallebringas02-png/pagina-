@@ -36,6 +36,11 @@ es('en celular el bloque del menú se muestra, y la regla va DESPUÉS de la que 
 es('la columna derecha sigue oculta en celular', /\.user-panel-right \{ display: none !important; \}/.test(css), true);
 es('el pie deja espacio abajo para el botón verde', /footer\{[^}]*padding: 40px 30px 90px/.test(css), true);
 es('el paginador deja espacio abajo', /\.paginacion \{ margin-bottom: 70px !important; \}/.test(css), true);
+// --- iconos: Font Awesome (los emojis salían como cuadros vacíos en algunos equipos) ---
+es('los 8 iconos de ayuda son de Font Awesome', (html.match(/<i class="fas fa-(book|envelope|file-lines|lock) panel-ayuda-icono" aria-hidden="true"><\/i>/g) || []).length, 8);
+es('los bloques de ayuda ya no usan emojis', /panel-ayuda[\s\S]{0,1200}(📖|✉️|📄|🔒)[\s\S]*?sponsorsSlotRight/.test(html.split('id="assistantSlotRight"')[1] || ''), false);
+es('Font Awesome se carga en la página', /font-awesome\/6\.4\.0\/css\/all\.min\.css/.test(html), true);
+es('el icono tiene estilo', /\.panel-ayuda-icono \{/.test(css), true);
 // --- accesibilidad ---
 es('el botón verde de mensajes tiene aria-label', /id="floatingChatBtn"[^>]*aria-label="Mensajes"/.test(html), true);
 
