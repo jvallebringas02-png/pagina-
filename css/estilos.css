@@ -552,3 +552,22 @@ select.form-input { cursor: pointer; }
 /* el paginador no queda justo debajo del botón verde en pantallas estrechas */
 .paginacion { margin-bottom: 70px !important; }
 .panel-ayuda-icono { width: 18px; text-align: center; flex-shrink: 0; color: var(--purpura-ia, #8B5CF6); } /* iconos de Font Awesome: se ven igual en todos los equipos, los emojis dependen de la fuente de cada sistema */
+
+
+/* ===== Lista de chats estilo Messenger (buscador, pestañas, hora, no leído) ===== */
+.conv-tools { position: sticky; top: 0; z-index: 2; background: #fff; padding: 10px 12px 8px; border-bottom: 1px solid var(--borde-suave, #E5E7EB); }
+.conv-buscador { width: 100%; box-sizing: border-box; border: 1px solid var(--borde-suave, #E5E7EB); background: var(--fondo-terciario, #F3F4F6); border-radius: 20px; padding: 8px 14px; font-size: 13px; outline: none; }
+.conv-buscador:focus { border-color: var(--purpura-ia, #8B5CF6); background: #fff; }
+.conv-tabs { display: flex; gap: 6px; margin-top: 8px; }
+.conv-tab { border: none; background: transparent; color: var(--texto-secundario, #4B5563); font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 16px; cursor: pointer; }
+.conv-tab:hover { background: var(--fondo-terciario, #F3F4F6); }
+.conv-tab.activo { background: var(--purpura-claro, #EDE9FE); color: var(--purpura-ia, #8B5CF6); }
+.conv-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.conv-hora { font-size: 11px; color: var(--texto-terciario, #9CA3AF); flex-shrink: 0; }
+.conv-item.conv-sin-leer .conv-name, .conv-item.conv-sin-leer .conv-preview { font-weight: 700; color: var(--texto-principal, #111827); }
+.conv-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--azul-confianza, #3B82F6); flex-shrink: 0; }
+.conv-sin-resultado { padding: 24px 16px; text-align: center; font-size: 13px; color: var(--texto-terciario, #9CA3AF); }
+.floating-chat-window-footer { flex-shrink: 0; border-top: 1px solid var(--borde-suave, #E5E7EB); background: #fff; text-align: center; }
+.floating-chat-window-footer button { width: 100%; border: none; background: transparent; color: var(--purpura-ia, #8B5CF6); font-size: 13px; font-weight: 600; padding: 10px; cursor: pointer; }
+.floating-chat-window-footer button:hover { background: var(--fondo-terciario, #F3F4F6); }
+.floating-chat-window:has(.messenger-layout.chat-activo) .floating-chat-window-footer { display: none; }
