@@ -368,7 +368,9 @@ function aplicarTraduccionUI(lang) {
         menuTextBuscarPersonas: 'menu_buscar_personas',
         sponsorsTitle: 'sponsors_title', bannerText: 'banner_ia',
         sideQuickPublicar: 'quick_publicar', sideQuickVender: 'quick_vender', sideQuickZona: 'quick_zona', sideQuickRecientes: 'quick_recientes', sideQuickCategorias: 'quick_categorias', sideQuickMundial: 'quick_mundial', sideQuickBuscar: 'quick_buscar',
-        footerEmpresa: 'footer_empresa', footerTransparencia: 'footer_transparencia', footerLegal: 'footer_legal', footerQuienes: 'footer_quienes', footerContacto: 'footer_contacto', footerReclamos: 'footer_reclamos', footerSeguimiento: 'footer_seguimiento', footerSeguridad: 'quick_seguridad', footerTerminos: 'footer_terminos', footerPrivacidad: 'footer_privacidad' };
+        footerEmpresa: 'footer_empresa', footerTransparencia: 'footer_transparencia', footerLegal: 'footer_legal', footerQuienes: 'footer_quienes', footerContacto: 'footer_contacto', footerReclamos: 'footer_reclamos', footerSeguimiento: 'footer_seguimiento', footerSeguridad: 'quick_seguridad', footerTerminos: 'footer_terminos', footerPrivacidad: 'footer_privacidad',
+        ayudaReclamos: 'footer_reclamos', ayudaContacto: 'footer_contacto', ayudaTerminos: 'footer_terminos', ayudaSeguridad: 'quick_seguridad',
+        ayudaReclamosMovil: 'footer_reclamos', ayudaContactoMovil: 'footer_contacto', ayudaTerminosMovil: 'footer_terminos', ayudaSeguridadMovil: 'quick_seguridad' };
     // "Resultados para:" -- viene de CHROME_RESULTADOS_I18N, no de UI_TRANSLATIONS, por eso va aparte del bucle de mapaMenu de abajo.
     var searchBreadcrumbLabel = document.getElementById('searchBreadcrumbLabel');
     if (searchBreadcrumbLabel) searchBreadcrumbLabel.textContent = obtenerTextoChrome('chrome_resultados_para');
