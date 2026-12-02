@@ -828,6 +828,7 @@ Object.assign(PanelUsuario, {
             }
 
             var listaHtml = '';
+            var totalNoLeidos = 0;
             for (var i = 0; i < convs.length; i++) {
                 var c = convs[i];
                 var otroId = c.comprador_id === usuarioActual.id ? c.vendedor_id : c.comprador_id;
@@ -840,17 +841,24 @@ Object.assign(PanelUsuario, {
                 var ultimo = ultimosMsjs && ultimosMsjs[0];
                 var { count: noLeidos } = await supabase.from('mensajes').select('id', { count: 'exact', head: true }).eq('conversacion_id', c.id).eq('leido', false).neq('emisor_id', usuarioActual.id);
                 var avatarHtml = this.avatarHtml(fotoOtro, nombreOtro, {});
-                listaHtml += '<div class="conv-item" id="' + prefijoItem + c.id + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
+                var sinLeer = noLeidos ? ' conv-sin-leer' : '';
+                var prefijoTu = (ultimo && ultimo.emisor_id === usuarioActual.id) ? 'Tú: ' : '';
+                var textoVista = ultimo ? (prefijoTu + (ultimo.texto_original || '').substring(0, 50)) : 'Sin mensajes aún';
+                var tituloProd = producto ? producto.titulo : 'Mensaje directo';
+                totalNoLeidos += noLeidos ? 1 : 0;
+                listaHtml += '<div class="conv-item' + sinLeer + '" id="' + prefijoItem + c.id + '" data-buscar="' + this.escHtml((nombreOtro + ' ' + tituloProd).toLowerCase()) + '" data-sin-leer="' + (noLeidos ? 1 : 0) + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
                     '<div class="conv-avatar">' + avatarHtml + '</div>' +
-                    '<div class="conv-info"><div class="conv-name">' + this.escHtml(nombreOtro) + (noLeidos ? ' <span class="conv-badge">' + noLeidos + '</span>' : '') + '</div>' +
-                    '<div class="conv-producto">' + this.escHtml(producto ? producto.titulo : 'Mensaje directo') + '</div>' +
-                    '<div class="conv-preview">' + (ultimo ? this.escHtml((ultimo.texto_original || '').substring(0, 60)) : 'Sin mensajes aún') + '</div></div></div>';
+                    '<div class="conv-info"><div class="conv-fila"><div class="conv-name">' + this.escHtml(nombreOtro) + (noLeidos ? ' <span class="conv-badge">' + noLeidos + '</span>' : '') + '</div>' +
+                    '<span class="conv-hora">' + this.escHtml(this.tiempoCorto(ultimo ? ultimo.created_at : c.updated_at)) + '</span></div>' +
+                    '<div class="conv-producto">' + this.escHtml(tituloProd) + '</div>' +
+                    '<div class="conv-preview">' + this.escHtml(textoVista) + '</div></div>' +
+                    (noLeidos ? '<span class="conv-punto" aria-hidden="true"></span>' : '') + '</div>';
             }
 
             var ctx = this._ctxChat(modo);
             var html = (modo === 'panel' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="btn-auth btn-auth-primary" style="width:auto;padding:8px 16px;" onclick="PanelUsuario.abrirModalNuevoMensaje()">✉️ Nuevo mensaje</button></div>' : '') +
                 '<div class="messenger-layout" id="' + ctx.layout + '">' +
-                '<div class="messenger-list"><div class="conv-list">' + listaHtml + '</div></div>' +
+                '<div class="messenger-list">' + this._herramientasConversaciones(modo, totalNoLeidos) + '<div class="conv-list" id="convLista-' + modo + '">' + listaHtml + '</div><div class="conv-sin-resultado" id="convSinResultado-' + modo + '" style="display:none;">No hay chats con ese filtro.</div></div>' +
                 '<div class="messenger-chat-panel" id="' + ctx.chatPanel + '">' +
                 '<div class="messenger-vacio"><div style="font-size:40px;">💬</div><p>Selecciona una conversación para empezar a chatear.</p></div>' +
                 '</div></div>';
@@ -862,6 +870,66 @@ Object.assign(PanelUsuario, {
             console.warn('Error cargando conversaciones:', e);
             container.innerHTML = '<div class="feed-empty"><p>No se pudieron cargar tus mensajes.</p></div>';
         }
+    },
+
+    // Barra de arriba de la lista de chats (estilo Messenger): buscador + pestañas Todos / No leídos
+    _herramientasConversaciones: function(modo, totalNoLeidos) {
+        return '<div class="conv-tools">' +
+            '<input type="search" class="conv-buscador" id="convBuscador-' + modo + '" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
+            '<div class="conv-tabs">' +
+            '<button type="button" class="conv-tab activo" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">Todos</button>' +
+            '<button type="button" class="conv-tab" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">No leídos' + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
+            '</div></div>';
+    },
+
+    elegirPestanaConversaciones: function(modo, pestana) {
+        var a = document.getElementById('convTabTodos-' + modo), b = document.getElementById('convTabNoLeidos-' + modo);
+        if (a) a.classList.toggle('activo', pestana === 'todos');
+        if (b) b.classList.toggle('activo', pestana === 'noleidos');
+        this.filtrarConversaciones(modo);
+    },
+
+    // Muestra u oculta chats según lo escrito en el buscador y la pestaña elegida
+    filtrarConversaciones: function(modo) {
+        var lista = document.getElementById('convLista-' + modo);
+        if (!lista) return;
+        var inp = document.getElementById('convBuscador-' + modo);
+        var tab = document.getElementById('convTabNoLeidos-' + modo);
+        var soloNoLeidos = !!(tab && tab.classList.contains('activo'));
+        var txt = this.normalizarBusquedaChat(inp ? inp.value : '');
+        var items = lista.querySelectorAll('.conv-item');
+        var visibles = 0;
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            var ok = (!soloNoLeidos || it.getAttribute('data-sin-leer') === '1') &&
+                (!txt || this.normalizarBusquedaChat(it.getAttribute('data-buscar') || '').indexOf(txt) !== -1);
+            it.style.display = ok ? '' : 'none';
+            if (ok) visibles++;
+        }
+        var vacio = document.getElementById('convSinResultado-' + modo);
+        if (vacio) vacio.style.display = visibles ? 'none' : 'block';
+    },
+
+    normalizarBusquedaChat: function(t) {
+        return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    },
+
+    // "5 min", "2 h", "ayer", "3 d" o la fecha corta, como en Messenger
+    tiempoCorto: function(fechaIso, ahora) {
+        if (!fechaIso) return '';
+        var f = new Date(fechaIso);
+        if (isNaN(f.getTime())) return '';
+        var ms = (ahora ? new Date(ahora).getTime() : Date.now()) - f.getTime();
+        if (ms < 0) ms = 0;
+        var min = Math.floor(ms / 60000);
+        if (min < 1) return 'ahora';
+        if (min < 60) return min + ' min';
+        var h = Math.floor(min / 60);
+        if (h < 24) return h + ' h';
+        var d = Math.floor(h / 24);
+        if (d === 1) return 'ayer';
+        if (d < 7) return d + ' d';
+        return f.getDate() + '/' + (f.getMonth() + 1);
     },
 
     // Devuelve los IDs de los elementos según dónde se está mostrando el chat:
