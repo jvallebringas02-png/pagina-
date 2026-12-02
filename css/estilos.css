@@ -551,3 +551,4 @@ select.form-input { cursor: pointer; }
 .panel-ayuda a:hover, .panel-ayuda a:focus-visible { background: var(--purpura-claro, #EDE9FE); color: var(--purpura-hover, #7C3AED); outline: none; }
 /* el paginador no queda justo debajo del botón verde en pantallas estrechas */
 .paginacion { margin-bottom: 70px !important; }
+.panel-ayuda-icono { width: 18px; text-align: center; flex-shrink: 0; color: var(--purpura-ia, #8B5CF6); } /* iconos de Font Awesome: se ven igual en todos los equipos, los emojis dependen de la fuente de cada sistema */
