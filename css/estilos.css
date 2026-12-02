@@ -126,7 +126,7 @@ body{ background:#F9FAFB; color:#111827; display: flex; flex-direction: column; 
 .sponsor-card{ background: linear-gradient(135deg, var(--coral-elegante) 0%,#F87171 100%); border-radius: 12px; padding: 20px 15px; text-align: center; margin-bottom: 15px; color: #fff;}
 .sponsor-name{ font-size: 16px; font-weight: bold; margin-bottom: 8px;}
 .btn-sponsor{ background:#fff; color: var(--coral-elegante); border: none; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: bold;}
-footer{ background: linear-gradient(135deg,#1F2937 0%,#111827 100%); padding: 40px 30px; margin-top: 40px; color:#fff;}
+footer{ background: linear-gradient(135deg,#1F2937 0%,#111827 100%); padding: 40px 30px 90px; margin-top: 40px; color:#fff;} /* 90px abajo: el botón verde de mensajes no tapa la última línea */
 .footer-grid{ max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px;}
 .footer-col h4{ font-size: 18px; margin-bottom: 20px; color: var(--ambar-calido);}
 
@@ -542,3 +542,12 @@ select.form-input { cursor: pointer; }
 .opcion-busqueda .conteo-opcion { opacity: .8; font-weight: 600; }
 .compartir-filtro-zona .conteo-zona { opacity: 1 !important; font-weight: 600; color: var(--purpura-hover, #7C3AED); }
 .compartir-filtro-zona.activo .conteo-zona { color: #fff; }
+
+/* Ayuda y legal: los enlaces del pie, en vertical, siempre a la vista (columna derecha; en celular, dentro del menú) */
+.panel-ayuda { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--borde-suave); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.panel-ayuda-movil { display: none; }
+@media (max-width: 768px) { .panel-ayuda-movil { display: flex; } } /* después de la regla de arriba, para que gane en celular */
+.panel-ayuda a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; font-size: 13px; line-height: 1.3; color: var(--texto-secundario); text-decoration: none; }
+.panel-ayuda a:hover, .panel-ayuda a:focus-visible { background: var(--purpura-claro, #EDE9FE); color: var(--purpura-hover, #7C3AED); outline: none; }
+/* el paginador no queda justo debajo del botón verde en pantallas estrechas */
+.paginacion { margin-bottom: 70px !important; }
