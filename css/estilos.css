@@ -571,3 +571,12 @@ select.form-input { cursor: pointer; }
 .floating-chat-window-footer button { width: 100%; border: none; background: transparent; color: var(--purpura-ia, #8B5CF6); font-size: 13px; font-weight: 600; padding: 10px; cursor: pointer; }
 .floating-chat-window-footer button:hover { background: var(--fondo-terciario, #F3F4F6); }
 .floating-chat-window:has(.messenger-layout.chat-activo) .floating-chat-window-footer { display: none; }
+
+/* Buscador híbrido de Mensajes: "Otras personas" bajo la lista de chats */
+.conv-otras:empty { display: none; }
+.conv-otras-titulo { padding: 10px 14px 4px; font-size: 12px; font-weight: 600; color: var(--texto-secundario, #6B7280); text-transform: none; }
+.conv-otra-persona { cursor: pointer; }
+.conv-otras-mas { display: block; width: 100%; box-sizing: border-box; background: none; border: none; border-top: 1px solid var(--borde-suave, #E5E7EB); padding: 10px 14px; font-size: 13px; color: var(--purpura-ia, #8B5CF6); cursor: pointer; text-align: center; }
+.conv-otras-mas:hover { background: var(--fondo-terciario, #F3F4F6); }
+.conv-otras-guia { padding: 12px 14px; font-size: 13px; color: var(--texto-secundario, #6B7280); text-align: center; }
+.conv-otras-guia .conv-otras-mas { margin-top: 8px; border: 1px solid var(--borde-suave, #E5E7EB); border-radius: 20px; width: auto; display: inline-block; }
