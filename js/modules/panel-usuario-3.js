@@ -846,10 +846,10 @@ Object.assign(PanelUsuario, {
                 var textoVista = ultimo ? (prefijoTu + (ultimo.texto_original || '').substring(0, 50)) : 'Sin mensajes aún';
                 var tituloProd = producto ? producto.titulo : 'Mensaje directo';
                 totalNoLeidos += noLeidos ? 1 : 0;
-                listaHtml += '<div class="conv-item' + sinLeer + '" id="' + prefijoItem + c.id + '" data-buscar="' + this.escHtml((nombreOtro + ' ' + tituloProd).toLowerCase()) + '" data-sin-leer="' + (noLeidos ? 1 : 0) + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
+                listaHtml += '<div class="conv-item' + sinLeer + '" id="' + prefijoItem + c.id + '" data-buscar="' + this.escHtml((nombreOtro + ' ' + tituloProd).toLowerCase()) + '" data-sin-leer="' + (noLeidos ? 1 : 0) + '" data-otro-id="' + this.escHtml(otroId) + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
                     '<div class="conv-avatar">' + avatarHtml + '</div>' +
                     '<div class="conv-info"><div class="conv-fila"><div class="conv-name">' + this.escHtml(nombreOtro) + (noLeidos ? ' <span class="conv-badge">' + noLeidos + '</span>' : '') + '</div>' +
-                    '<span class="conv-hora">' + this.escHtml(this.tiempoCorto(ultimo ? ultimo.created_at : c.updated_at)) + '</span></div>' +
+                    '<span class="conv-hora">' + this.escHtml(ultimo ? this.tiempoCorto(ultimo.created_at) : '') + '</span></div>' +
                     '<div class="conv-producto">' + this.escHtml(tituloProd) + '</div>' +
                     '<div class="conv-preview">' + this.escHtml(textoVista) + '</div></div>' +
                     (noLeidos ? '<span class="conv-punto" aria-hidden="true"></span>' : '') + '</div>';
@@ -858,7 +858,7 @@ Object.assign(PanelUsuario, {
             var ctx = this._ctxChat(modo);
             var html = (modo === 'panel' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="btn-auth btn-auth-primary" style="width:auto;padding:8px 16px;" onclick="PanelUsuario.abrirModalNuevoMensaje()">✉️ Nuevo mensaje</button></div>' : '') +
                 '<div class="messenger-layout" id="' + ctx.layout + '">' +
-                '<div class="messenger-list">' + this._herramientasConversaciones(modo, totalNoLeidos) + '<div class="conv-list" id="convLista-' + modo + '">' + listaHtml + '</div><div class="conv-sin-resultado" id="convSinResultado-' + modo + '" style="display:none;">No hay chats con ese filtro.</div></div>' +
+                '<div class="messenger-list">' + this._herramientasConversaciones(modo, totalNoLeidos) + '<div class="conv-list" id="convLista-' + modo + '">' + listaHtml + '</div><div class="conv-sin-resultado" id="convSinResultado-' + modo + '" style="display:none;">No hay chats con ese filtro.</div><div class="conv-otras" id="convOtras-' + modo + '"></div></div>' +
                 '<div class="messenger-chat-panel" id="' + ctx.chatPanel + '">' +
                 '<div class="messenger-vacio"><div style="font-size:40px;">💬</div><p>Selecciona una conversación para empezar a chatear.</p></div>' +
                 '</div></div>';
@@ -875,7 +875,7 @@ Object.assign(PanelUsuario, {
     // Barra de arriba de la lista de chats (estilo Messenger): buscador + pestañas Todos / No leídos
     _herramientasConversaciones: function(modo, totalNoLeidos) {
         return '<div class="conv-tools">' +
-            '<input type="text" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" autocomplete="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
+            '<input type="search" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" name="buscar-mensajes-' + modo + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
             '<div class="conv-tabs">' +
             '<button type="button" class="conv-tab activo" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">Todos</button>' +
             '<button type="button" class="conv-tab" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">No leídos' + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
@@ -908,6 +908,68 @@ Object.assign(PanelUsuario, {
         }
         var vacio = document.getElementById('convSinResultado-' + modo);
         if (vacio) vacio.style.display = visibles ? 'none' : 'block';
+        this._otrasPersonasMensajes(modo, inp ? inp.value : '', visibles);
+    },
+
+    // === BUSCADOR HÍBRIDO DE MENSAJES: primero tus chats (arriba, al instante), debajo "Otras personas" (motor por capas) ===
+    // Regla: 2+ letras, espera 0,5 s, máximo 5 personas, sin ti ni bloqueados ni quienes ya tienen chat en la lista.
+    // Si no sale nadie, una guía de una línea con el botón "Buscar X en Buscar Personas" (siempre hay salida).
+    _otrasPersonasMensajes: function(modo, texto, chatsVisibles) {
+        var cont = document.getElementById('convOtras-' + modo);
+        if (!cont) return;
+        var self = this;
+        var q = String(texto || '').trim();
+        clearTimeout(this._debounceOtrasPersonas);
+        this._seqOtrasPersonas = (this._seqOtrasPersonas || 0) + 1;
+        var seq = this._seqOtrasPersonas;
+        if (q.length < 2) { cont.innerHTML = ''; return; }
+        this._debounceOtrasPersonas = setTimeout(async function() {
+            var personas = [];
+            try {
+                var lista = await self.buscarPersonasDesdeAsistente(q, null, null, 'panelChat');
+                if (lista && !lista.descartada) personas = lista;
+            } catch (e) { console.warn('Otras personas (Mensajes): no se pudo buscar:', e); }
+            if (seq !== self._seqOtrasPersonas) return; // el usuario siguió escribiendo: esta respuesta ya no sirve
+            var cont2 = document.getElementById('convOtras-' + modo);
+            if (!cont2) return;
+            var bloqueados = [];
+            try { bloqueados = await self.obtenerBloqueados(); } catch (e) {}
+            var yaConChat = {};
+            document.querySelectorAll('#convLista-' + modo + ' .conv-item').forEach(function(it) { yaConChat[it.getAttribute('data-otro-id')] = true; });
+            var otras = personas.filter(function(u) {
+                return u && u.id && u.id !== usuarioActual.id && bloqueados.indexOf(u.id) === -1 && !yaConChat[u.id];
+            }).slice(0, 5);
+            var qSeguro = self.escHtml(q);
+            var botonVerMas = '<button type="button" class="conv-otras-mas" data-q="' + qSeguro + '" onclick="PanelUsuario.verMasEnBuscarPersonas(this.getAttribute(\'data-q\'))">';
+            if (!otras.length) {
+                // Nada en chats ni en personas: guía corta con botón (Buscar Personas tiene zonas, sugerencias y la guía completa)
+                cont2.innerHTML = chatsVisibles ? '' :
+                    '<div class="conv-otras-guia">No encontré chats ni personas con «' + qSeguro + '».' + botonVerMas + 'Buscar «' + qSeguro + '» en Buscar Personas</button></div>';
+                return;
+            }
+            cont2.innerHTML = '<div class="conv-otras-titulo">Otras personas</div>' + otras.map(function(u) {
+                var nombre = u.nombre_completo || ((u.nombres || '') + ' ' + (u.apellidos || '')).trim() || 'Usuario';
+                var sub = u.nombre_usuario ? '@' + u.nombre_usuario : (u.ofertas && u.ofertas.length ? u.ofertas[0].titulo : '');
+                return '<div class="conv-item conv-otra-persona" onclick="PanelUsuario.abrirChatConPersonaDesdeBuscador(\'' + self.escHtml(u.id) + '\')">' +
+                    '<div class="conv-avatar">' + self.avatarHtml(u.foto_perfil || '', nombre, {}) + '</div>' +
+                    '<div class="conv-info"><div class="conv-fila"><div class="conv-name">' + self.escHtml(nombre) + '</div></div>' +
+                    (sub ? '<div class="conv-preview">' + self.escHtml(sub) + '</div>' : '') + '</div></div>';
+            }).join('') + botonVerMas + 'Ver más en Buscar Personas</button>';
+        }, 500);
+    },
+
+    // Al tocar una persona de "Otras personas": abre (o crea) el chat. iniciarConversacionDirecta revisa bloqueos antes de crear uno nuevo.
+    abrirChatConPersonaDesdeBuscador: function(otroId) {
+        this.iniciarConversacionDirecta(otroId);
+    },
+
+    // "Ver más en Buscar Personas": lleva lo escrito a la pantalla completa de Buscar Personas y busca allí.
+    verMasEnBuscarPersonas: function(texto) {
+        var t = String(texto || '').trim();
+        if (typeof cerrarChatFlotante === 'function') cerrarChatFlotante();
+        this.menuClick('buscarpersonas');
+        var inp = document.getElementById('panelPersonasBuscarInput');
+        if (inp && t) { inp.value = t; this.buscarEnPanelPersonas(t); }
     },
 
     normalizarBusquedaChat: function(t) {
@@ -1910,6 +1972,8 @@ Object.assign(PanelUsuario, {
             var { data: existente } = await supabase.from('conversaciones').select('id').is('producto_id', null).or('and(comprador_id.eq.' + usuarioActual.id + ',vendedor_id.eq.' + otroId + '),and(comprador_id.eq.' + otroId + ',vendedor_id.eq.' + usuarioActual.id + ')').maybeSingle();
             var convId = existente ? existente.id : null;
             if (!convId) {
+                var bloqueadosYo = await this.obtenerBloqueados();
+                if (bloqueadosYo.indexOf(otroId) !== -1) { this.mostrarToast('Tienes bloqueada a esta persona. Desbloquéala para escribirle.'); return; }
                 var { data: nuevaConv, error } = await supabase.from('conversaciones').insert({ producto_id: null, comprador_id: usuarioActual.id, vendedor_id: otroId, estado: 'activo' }).select().single();
                 if (error) throw error;
                 convId = nuevaConv.id;
