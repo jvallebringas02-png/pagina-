@@ -1096,15 +1096,31 @@ Object.assign(PanelUsuario, {
             var dotOnlineHtml = enLinea ? '<span class="dot-online"></span>' : '';
             var estadoConexionHtml = enLinea ? '<span style="color:#31A24C;">En línea</span>' : '<span id="estadoConexionOtro">Última vez: ' + this.tiempoRelativo(otro ? otro.ultima_conexion : null) + '</span>';
             var traduccionActiva = this.tieneTraduccionChatActiva();
-            var volverBtn = modo === 'flotante' ? '<button class="chat-back-btn" onclick="PanelUsuario.volverListaConversaciones(\'flotante\')" title="Ver lista">←</button>' : '<button class="chat-back-btn messenger-back-movil" onclick="PanelUsuario.volverListaConversaciones()">← Volver</button>';
+            var volverBtn = modo === 'flotante' ? '<button class="chat-back-btn chat-back-flot" onclick="PanelUsuario.volverListaConversaciones(\'flotante\')" title="Volver a la lista" aria-label="Volver a la lista">←</button>' : '<button class="chat-back-btn messenger-back-movil" onclick="PanelUsuario.volverListaConversaciones()">← Volver</button>';
+
+            var flot = modo === 'flotante';
+            var subtitulo = estadoConexionHtml + ' · ' + this.escHtml(producto ? producto.titulo : 'Mensaje directo');
+            var idMenu = ctx.chatPanel + '_menuOpc';
+            var cerrarM = 'PanelUsuario.cerrarMenuChat(\'' + modo + '\');';
+            var botonesCabecera = flot
+                ? '<div class="chat-menu-wrap"><button type="button" class="chat-menu-btn" title="Opciones" aria-label="Opciones del chat" onclick="PanelUsuario.toggleMenuChat(\'' + modo + '\')">⋯</button>' +
+                  '<div class="chat-menu" id="' + idMenu + '" style="display:none;">' +
+                  '<button type="button" class="chat-menu-item" onclick="' + cerrarM + 'PanelUsuario.toggleBuscarEnChat(\'' + modo + '\')">🔍 Buscar en la conversación</button>' +
+                  '<button type="button" class="chat-menu-item" onclick="' + cerrarM + 'PanelUsuario.toggleTraduccionChat(\'' + convId + '\', \'' + otroId + '\')">🌐 ' + (traduccionActiva ? 'Desactivar traducción' : 'Activar traducción') + '</button>' +
+                  '<button type="button" class="chat-menu-item" data-pu-accion="reportar-usuario" data-id="' + this.escHtml(otroId) + '" data-nombre="' + this.escHtml(nombreOtro) + '" onclick="' + cerrarM + '">🚩 Reportar usuario</button>' +
+                  '<button type="button" class="chat-menu-item" onclick="' + cerrarM + 'PanelUsuario.toggleBloqueado(\'' + otroId + '\')">🚫 Bloquear usuario</button>' +
+                  '</div></div>'
+                : null;
 
             panel.innerHTML = '<div class="chat-header">' + volverBtn +
-                '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;"><div class="chat-header-avatar-wrap"><div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg, var(--purpura-ia), var(--azul-confianza));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;">' + avatarHtml + '</div>' + dotOnlineHtml + '</div>' +
-                '<div style="min-width:0;"><strong>' + this.escHtml(nombreOtro) + '</strong><div style="font-size:12px;color:var(--texto-terciario);" id="' + ctx.chatPanel + '_estadoLinea">' + estadoConexionHtml + ' · ' + this.escHtml(producto ? producto.titulo : 'Mensaje directo') + '</div></div></div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;"><div class="chat-header-avatar-wrap"><div style="width:' + (flot ? 36 : 44) + 'px;height:' + (flot ? 36 : 44) + 'px;border-radius:50%;background:linear-gradient(135deg, var(--purpura-ia), var(--azul-confianza));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;">' + avatarHtml + '</div>' + dotOnlineHtml + '</div>' +
+                '<div class="chat-header-textos" style="min-width:0;"><strong class="chat-header-nombre">' + this.escHtml(nombreOtro) + '</strong><div class="chat-header-sub" style="font-size:12px;color:var(--texto-terciario);" id="' + ctx.chatPanel + '_estadoLinea">' + subtitulo + '</div></div></div>' +
+                (botonesCabecera || (
                 '<button type="button" title="Buscar en la conversación" onclick="PanelUsuario.toggleBuscarEnChat(\'' + modo + '\')" style="background:none;border:none;font-size:16px;cursor:pointer;padding:6px;">🔍</button>' +
                 '<button type="button" title="' + (traduccionActiva ? 'Desactivar traducción automática' : 'Activar traducción automática') + '" onclick="PanelUsuario.toggleTraduccionChat(\'' + convId + '\', \'' + otroId + '\')" style="background:none;border:none;font-size:18px;cursor:pointer;padding:6px;opacity:' + (traduccionActiva ? '1' : '0.4') + ';" >🌐</button>' +
                 '<button type="button" title="Reportar usuario" data-pu-accion="reportar-usuario" data-id="' + this.escHtml(otroId) + '" data-nombre="' + this.escHtml(nombreOtro) + '" style="background:none;border:none;font-size:16px;cursor:pointer;padding:6px;">🚩</button>' +
-                '<button type="button" title="Bloquear usuario" onclick="PanelUsuario.toggleBloqueado(\'' + otroId + '\')" style="background:none;border:none;font-size:16px;cursor:pointer;padding:6px;">🚫</button>' +
+                '<button type="button" title="Bloquear usuario" onclick="PanelUsuario.toggleBloqueado(\'' + otroId + '\')" style="background:none;border:none;font-size:16px;cursor:pointer;padding:6px;">🚫</button>'
+                )) +
                 '</div>' +
                 '<div id="' + ctx.buscarRow + '" style="display:none;padding:8px 12px;border-bottom:1px solid var(--borde);"><input type="text" id="' + ctx.buscarInput + '" class="form-input" placeholder="Buscar en esta conversación..." autocomplete="off" name="buscar-chat-' + modo + '" oninput="PanelUsuario.buscarEnChatAbierto(this.value, \'' + modo + '\')"></div>' +
                 '<div class="chat-messages" id="' + ctx.messages + '">' + (msgsHtml || '<p style="text-align:center;color:var(--texto-terciario);font-size:13px;margin-top:20px;">Aún no hay mensajes. ¡Escribe el primero!</p>') + '</div>' +
@@ -1232,6 +1248,18 @@ Object.assign(PanelUsuario, {
 
 
     // --- Mejora 6: buscar dentro de la conversación abierta ---
+    // Menú "⋯" de la cabecera del chat en la ventana flotante (agrupa buscar, traducir, reportar y bloquear)
+    toggleMenuChat: function(modo) {
+        var ctx = this._ctxChat(modo || this._modoChatActivo);
+        var m = document.getElementById(ctx.chatPanel + '_menuOpc');
+        if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+    },
+    cerrarMenuChat: function(modo) {
+        var ctx = this._ctxChat(modo || this._modoChatActivo);
+        var m = document.getElementById(ctx.chatPanel + '_menuOpc');
+        if (m) m.style.display = 'none';
+    },
+
     toggleBuscarEnChat: function(modo) {
         var ctx = this._ctxChat(modo || this._modoChatActivo);
         var row = document.getElementById(ctx.buscarRow);

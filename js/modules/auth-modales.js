@@ -498,3 +498,9 @@ document.addEventListener('visibilitychange', function() {
     supabase.from('mensajes').update({ leido: true }).eq('conversacion_id', id).neq('emisor_id', usuarioActual.id).eq('leido', false)
         .then(function() { PanelUsuario.actualizarBadgesMensajes(); });
 });
+
+// Cierra el menú "⋯" del chat al tocar fuera de él
+document.addEventListener('click', function(e) {
+    if (e.target.closest && e.target.closest('.chat-menu-wrap')) return;
+    document.querySelectorAll('.chat-menu').forEach(function(m) { m.style.display = 'none'; });
+});
