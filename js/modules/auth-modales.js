@@ -443,10 +443,11 @@ function toggleChatFlotante() {
     if (!usuarioActual) { toggleAuthModal(true); return; }
     var win = document.getElementById('floatingChatWindow');
     if (!win) return;
-    // Semáforo: si ya se está en la página Mensajes, la ventana no se abre (sería la misma lista dos veces)
+    // Semáforo de vuelta: desde la página Mensajes, el botón verde guarda el estado, cierra la página (vuelve al muro)
+    // y abre la ventana con el mismo buscador, pestaña y conversación. Aquí sí se abre, porque la persona lo pidió.
     if (PanelUsuario._seccionActual === 'mensajes') {
-        var b = document.getElementById('convBuscador-panel');
-        if (b) b.focus();
+        PanelUsuario.menuClick('inicio'); // guarda el estado y libera el chat (activarVista('ninguna'))
+        PanelUsuario.activarVista('ventana');
         return;
     }
     var abriendo = !win.classList.contains('activo');
