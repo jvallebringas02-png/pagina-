@@ -580,3 +580,17 @@ select.form-input { cursor: pointer; }
 .conv-otras-mas:hover { background: var(--fondo-terciario, #F3F4F6); }
 .conv-otras-guia { padding: 12px 14px; font-size: 13px; color: var(--texto-secundario, #6B7280); text-align: center; }
 .conv-otras-guia .conv-otras-mas { margin-top: 8px; border: 1px solid var(--borde-suave, #E5E7EB); border-radius: 20px; width: auto; display: inline-block; }
+
+/* === Cabecera del chat en la ventana flotante (estilo Messenger: nombre en una línea, opciones en "⋯") === */
+.chat-header-nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-header-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-header-textos { flex: 1; }
+.floating-chat-window-body .chat-header { padding: 10px 12px; gap: 8px; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--borde-suave, #E5E7EB); }
+.chat-back-flot { font-size: 22px; line-height: 1; padding: 4px 8px; border-radius: 50%; flex-shrink: 0; }
+.chat-back-flot:hover { background: var(--fondo-terciario, #F3F4F6); }
+.chat-menu-wrap { position: relative; flex-shrink: 0; }
+.chat-menu-btn { background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 10px; border-radius: 50%; color: var(--texto-secundario, #687280); }
+.chat-menu-btn:hover { background: var(--fondo-terciario, #F3F4F6); }
+.chat-menu { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 210px; background: #fff; border: 1px solid var(--borde-suave, #E5E7EB); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); padding: 4px; }
+.chat-menu-item { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 10px; font-size: 13px; border-radius: 6px; cursor: pointer; color: var(--texto-principal, #111827); }
+.chat-menu-item:hover { background: var(--fondo-terciario, #F3F4F6); }
