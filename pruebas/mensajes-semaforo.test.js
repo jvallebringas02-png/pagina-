@@ -38,5 +38,15 @@ t('ampliar ya no usa _convIdParaExpandir', !am.includes('_convIdParaExpandir') &
 t('botón verde en la página Mensajes: vuelve al muro y abre la ventana', /_seccionActual === 'mensajes'\) \{\s*PanelUsuario\.menuClick\('inicio'\);[^\n]*\n\s*PanelUsuario\.activarVista\('ventana'\)/.test(am));
 t('no marca leído con la pestaña oculta', am.includes('if (!document.hidden) supabase.from'));
 t('nueva conversación en página Mensajes no abre la ventana', p3.includes("this._seccionActual === 'mensajes') { this.cargarConversaciones(convId, 'panel')"));
+// --- Cabecera del chat en la ventana (estilo Messenger) ---
+const css = fs.readFileSync(path.join(raiz, 'css/estilos.css'), 'utf8');
+t('ventana: opciones agrupadas en menú ⋯', p3.includes('chat-menu-btn') && p3.includes('toggleMenuChat'));
+t('el menú tiene buscar, traducir, reportar y bloquear', ['toggleBuscarEnChat', 'toggleTraduccionChat', 'reportar-usuario', 'toggleBloqueado'].every(f => /chat-menu-item[\s\S]{0,400}/.test(p3) && p3.slice(p3.indexOf('chat-menu-wrap')).includes(f)));
+t('la página conserva los iconos sueltos (botonesCabecera || ...)', p3.includes('botonesCabecera ||') && p3.includes('title="Reportar usuario"'));
+t('reportar sigue usando el atajo data-pu-accion', p3.includes("accion === 'reportar-usuario'"));
+t('flecha ← visible en la ventana', p3.includes('chat-back-flot') && css.includes('.chat-back-flot'));
+t('nombre y subtítulo en una línea con puntos suspensivos', css.includes('.chat-header-nombre') && css.includes('text-overflow: ellipsis'));
+t('el menú se cierra al tocar fuera', am.includes("'.chat-menu'") && am.includes('.chat-menu-wrap'));
+t('css del menú', ['.chat-menu-btn', '.chat-menu {', '.chat-menu-item'].every(c => css.includes(c)));
 console.log(mal ? 'HAY FALLAS: ' + mal : 'TODO BIEN (' + ok + ' pruebas)');
 process.exit(mal ? 1 : 0);
