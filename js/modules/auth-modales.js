@@ -419,7 +419,8 @@ function iniciarCanalMensajesGlobal() {
             // Si tengo esa conversación abierta ahora mismo, la pinto sin recargar
             if (PanelUsuario._conversacionAbiertaId === m.conversacion_id) {
                 PanelUsuario.agregarMensajeEnVivo(m, PanelUsuario._modoChatActivo);
-                supabase.from('mensajes').update({ leido: true }).eq('id', m.id);
+                if (!document.hidden) supabase.from('mensajes').update({ leido: true }).eq('id', m.id); // solo si la pestaña se ve
+                else PanelUsuario._pendienteLeerAlVolver = true;
             } else if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
                 var autor = await PanelUsuario.obtenerAutor(m.emisor_id);
                 var nombreAutor = autor ? ((autor.nombres || '') + ' ' + (autor.apellidos || '')).trim() : 'Nuevo mensaje';
@@ -442,10 +443,14 @@ function toggleChatFlotante() {
     if (!usuarioActual) { toggleAuthModal(true); return; }
     var win = document.getElementById('floatingChatWindow');
     if (!win) return;
+    // Semáforo: si ya se está en la página Mensajes, la ventana no se abre (sería la misma lista dos veces)
+    if (PanelUsuario._seccionActual === 'mensajes') {
+        var b = document.getElementById('convBuscador-panel');
+        if (b) b.focus();
+        return;
+    }
     var abriendo = !win.classList.contains('activo');
-    win.classList.toggle('activo');
-    if (abriendo) PanelUsuario.cargarConversaciones(null, 'flotante');
-    else cerrarChatFlotanteInterno();
+    PanelUsuario.activarVista(abriendo ? 'ventana' : 'ninguna');
 }
 function abrirChatFlotante() {
     if (!usuarioActual) { toggleAuthModal(true); return; }
@@ -454,7 +459,7 @@ function abrirChatFlotante() {
 }
 function cerrarChatFlotante() {
     var win = document.getElementById('floatingChatWindow');
-    if (win) win.classList.remove('activo');
+    if (win) win.classList.remove('activo'); // minimizar: no se borra el buscador ni la conversación abierta
     cerrarChatFlotanteInterno();
 }
 function cerrarChatFlotanteInterno() {
@@ -462,14 +467,12 @@ function cerrarChatFlotanteInterno() {
     if (PanelUsuario._modoChatActivo === 'flotante' && PanelUsuario._canalConversacionActivo) {
         supabase.removeChannel(PanelUsuario._canalConversacionActivo);
         PanelUsuario._canalConversacionActivo = null;
-        PanelUsuario._conversacionAbiertaId = null;
+        PanelUsuario._conversacionAbiertaId = null; // el estado compartido (_estadoMensajes) NO se toca
     }
 }
 // "Abrir en pantalla completa": pasa la conversación actual a la sección "Mensajes" del panel
+// El texto del buscador, la pestaña y la conversación abierta ya viven en PanelUsuario._estadoMensajes: no hace falta pasarlos.
 function expandirChatFlotante() {
-    var convId = (PanelUsuario._modoChatActivo === 'flotante') ? PanelUsuario._conversacionAbiertaId : null;
-    cerrarChatFlotante();
-    PanelUsuario._convIdParaExpandir = convId;
     PanelUsuario.menuClick('mensajes');
 }
 
@@ -484,3 +487,13 @@ async function logout() {
 }
 
 // ============================================
+
+// Mensajes que llegaron con la pestaña oculta: se marcan como leídos recién al volver, si la conversación sigue abierta
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden || typeof PanelUsuario === 'undefined' || !PanelUsuario._pendienteLeerAlVolver) return;
+    PanelUsuario._pendienteLeerAlVolver = false;
+    var id = PanelUsuario._conversacionAbiertaId;
+    if (!id || !usuarioActual) return;
+    supabase.from('mensajes').update({ leido: true }).eq('conversacion_id', id).neq('emisor_id', usuarioActual.id).eq('leido', false)
+        .then(function() { PanelUsuario.actualizarBadgesMensajes(); });
+});

@@ -491,6 +491,10 @@ var PanelUsuario = {
         var btn = document.querySelector('.user-menu-item[data-action="' + action + '"]');
         if (btn) btn.classList.add('active');
         this.cerrarMenuMobile();
+        // Semáforo: entrar a Mensajes enciende la página y minimiza la ventana; salir de Mensajes libera el chat y minimiza la ventana (no se abre sola)
+        var veniaDeMensajes = this._seccionActual === 'mensajes';
+        this._seccionActual = action;
+        if (action !== 'mensajes' && veniaDeMensajes) this.activarVista('ninguna');
         // Al cambiar de sección se vuelve arriba: si la página estaba bajada (por haber mirado el muro), el contenido nuevo es más corto
         // y quedaba fuera de pantalla, y había que subir a mano para ver el buscador, la lista, etc.
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
@@ -498,7 +502,7 @@ var PanelUsuario = {
         else if (action === 'perfil') this.cargarMiPerfilFB();
         else if (action === 'publicaciones') this.cargarMisPublicaciones();
         else if (action === 'buscarpersonas') this.cargarBuscarPersonas();
-        else if (action === 'mensajes') { this.cargarConversaciones(this._convIdParaExpandir); this._convIdParaExpandir = null; }
+        else if (action === 'mensajes') this.activarVista('pagina');
         else if (action === 'favoritos') this.cargarFavoritos();
         else if (action === 'bloqueados') this.cargarBloqueados();
         else if (action === 'config') this.abrirModalConfiguracion();

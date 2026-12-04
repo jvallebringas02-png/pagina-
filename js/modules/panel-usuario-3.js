@@ -805,10 +805,48 @@ Object.assign(PanelUsuario, {
         this.onTipoPublicacionChange();
     },
 
+    // === ESTADO ÚNICO DE MENSAJES (ventana flotante + página "Mensajes") ===
+    // Es UNA sola cosa con dos pantallas. El texto del buscador, la pestaña y la conversación abierta
+    // viven aquí, no en las cajas de cada pantalla. Las dos cajas solo muestran y escriben este estado.
+    _estadoMensajes: { texto: '', pestana: 'todos', convId: null },
+    _seccionActual: null,
+
+    // Cierra el canal en vivo de la conversación que se estaba viendo (no borra el estado compartido).
+    // Así no llegan mensajes a una pantalla que no se ve ni se marcan como leídos sin haberlos visto.
+    _liberarCanalConversacion: function() {
+        if (this._canalConversacionActivo) { supabase.removeChannel(this._canalConversacionActivo); this._canalConversacionActivo = null; }
+        this._conversacionAbiertaId = null;
+    },
+
+    // Guarda en el estado lo escrito en la caja que esté visible (por si se cambia de vista antes de que se dispare el filtro)
+    _guardarEstadoDesdePantalla: function() {
+        var vis = ['flotante', 'panel'].map(function(m) { return document.getElementById('convBuscador-' + m); })
+            .filter(function(el) { return el && el.getClientRects().length > 0; })[0]; // visible (offsetParent no sirve con position:fixed)
+        if (vis) this._estadoMensajes.texto = vis.value;
+    },
+
+    // EL SEMÁFORO: una sola función enciende una pantalla y apaga la otra. Nunca quedan las dos a la vez.
+    //   'ventana' -> ventana flotante encendida, página apagada (sin ocultar el muro)
+    //   'pagina'  -> página "Mensajes" encendida, ventana minimizada
+    //   'ninguna' -> ambas apagadas (ej: se fue al muro): la ventana se minimiza y NO se abre sola
+    activarVista: function(vista) {
+        this._guardarEstadoDesdePantalla();
+        this._liberarCanalConversacion();
+        var win = document.getElementById('floatingChatWindow');
+        if (vista === 'ventana') {
+            if (win) win.classList.add('activo');
+            this.cargarConversaciones(null, 'flotante');
+        } else {
+            if (win) win.classList.remove('activo'); // minimizada: el estado se conserva para cuando se vuelva a abrir
+            if (vista === 'pagina') this.cargarConversaciones(null, 'panel');
+        }
+    },
+
     // === CHAT === [FASE 6 - Chat con Moderación + Traducción]
     cargarConversaciones: async function(convIdAbrir, modo) {
         modo = modo || 'panel';
         this._modoChatActivo = modo;
+        if (convIdAbrir == null) convIdAbrir = this._estadoMensajes.convId; // reabre la conversación que quedó abierta en la otra pantalla
         if (!usuarioActual) { toggleAuthModal(true); return; }
         var container = document.getElementById(modo === 'flotante' ? 'floatMsgBody' : 'userFeedContainer');
         if (!container) return;
@@ -864,6 +902,7 @@ Object.assign(PanelUsuario, {
                 '</div></div>';
             container.innerHTML = html;
             this.actualizarBadgesMensajes();
+            this.filtrarConversaciones(modo); // aplica el texto y la pestaña guardados (los mismos en ventana y página)
 
             if (convIdAbrir) this.abrirConversacion(convIdAbrir, modo);
         } catch (e) {
@@ -875,14 +914,15 @@ Object.assign(PanelUsuario, {
     // Barra de arriba de la lista de chats (estilo Messenger): buscador + pestañas Todos / No leídos
     _herramientasConversaciones: function(modo, totalNoLeidos) {
         return '<div class="conv-tools">' +
-            '<input type="search" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" name="buscar-mensajes-' + modo + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
+            '<input type="search" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" name="buscar-mensajes-' + modo + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" value="' + this.escHtml(this._estadoMensajes.texto) + '" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
             '<div class="conv-tabs">' +
-            '<button type="button" class="conv-tab activo" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">Todos</button>' +
-            '<button type="button" class="conv-tab" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">No leídos' + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
+            '<button type="button" class="conv-tab' + (this._estadoMensajes.pestana === 'noleidos' ? '' : ' activo') + '" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">Todos</button>' +
+            '<button type="button" class="conv-tab' + (this._estadoMensajes.pestana === 'noleidos' ? ' activo' : '') + '" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">No leídos' + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
             '</div></div>';
     },
 
     elegirPestanaConversaciones: function(modo, pestana) {
+        this._estadoMensajes.pestana = pestana;
         var a = document.getElementById('convTabTodos-' + modo), b = document.getElementById('convTabNoLeidos-' + modo);
         if (a) a.classList.toggle('activo', pestana === 'todos');
         if (b) b.classList.toggle('activo', pestana === 'noleidos');
@@ -894,9 +934,9 @@ Object.assign(PanelUsuario, {
         var lista = document.getElementById('convLista-' + modo);
         if (!lista) return;
         var inp = document.getElementById('convBuscador-' + modo);
-        var tab = document.getElementById('convTabNoLeidos-' + modo);
-        var soloNoLeidos = !!(tab && tab.classList.contains('activo'));
-        var txt = this.normalizarBusquedaChat(inp ? inp.value : '');
+        if (inp) this._estadoMensajes.texto = inp.value; // la caja en uso manda; el estado queda listo para la otra pantalla
+        var soloNoLeidos = this._estadoMensajes.pestana === 'noleidos';
+        var txt = this.normalizarBusquedaChat(this._estadoMensajes.texto);
         var items = lista.querySelectorAll('.conv-item');
         var visibles = 0;
         for (var i = 0; i < items.length; i++) {
@@ -908,7 +948,7 @@ Object.assign(PanelUsuario, {
         }
         var vacio = document.getElementById('convSinResultado-' + modo);
         if (vacio) vacio.style.display = visibles ? 'none' : 'block';
-        this._otrasPersonasMensajes(modo, inp ? inp.value : '', visibles);
+        this._otrasPersonasMensajes(modo, this._estadoMensajes.texto, visibles);
     },
 
     // === BUSCADOR HÍBRIDO DE MENSAJES: primero tus chats (arriba, al instante), debajo "Otras personas" (motor por capas) ===
@@ -1005,8 +1045,8 @@ Object.assign(PanelUsuario, {
         var ctx = this._ctxChat(modo || this._modoChatActivo);
         var layout = document.getElementById(ctx.layout);
         if (layout) layout.classList.remove('chat-activo');
-        if (this._canalConversacionActivo) { supabase.removeChannel(this._canalConversacionActivo); this._canalConversacionActivo = null; }
-        this._conversacionAbiertaId = null;
+        this._liberarCanalConversacion();
+        this._estadoMensajes.convId = null; // salió del chat a propósito: ya no hay conversación abierta que heredar
     },
 
     abrirConversacion: async function(convId, modo) {
@@ -1038,6 +1078,7 @@ Object.assign(PanelUsuario, {
 
             var { data: mensajes } = await supabase.from('mensajes').select('*').eq('conversacion_id', convId).order('created_at', { ascending: true });
             this._conversacionAbiertaId = convId;
+            this._estadoMensajes.convId = convId;
             this._otroIdConversacionAbierta = otroId;
             this._mensajesActuales = mensajes || [];
             this._otroInfoActual = { nombre: nombreOtro, foto: fotoOtro }; // para poder mostrar su avatar en mensajes que lleguen en vivo
@@ -1978,8 +2019,8 @@ Object.assign(PanelUsuario, {
                 if (error) throw error;
                 convId = nuevaConv.id;
             }
-            abrirChatFlotante();
-            this.cargarConversaciones(convId, 'flotante');
+            if (this._seccionActual === 'mensajes') { this.cargarConversaciones(convId, 'panel'); } // en la página Mensajes no se abre la ventana encima
+            else { abrirChatFlotante(); this.cargarConversaciones(convId, 'flotante'); }
         } catch (e) {
             console.error('remarket-db: error al iniciar conversación con', otroId, e);
             var detalle = (e && (e.message || e.error_description || e.details)) || 'motivo desconocido';
