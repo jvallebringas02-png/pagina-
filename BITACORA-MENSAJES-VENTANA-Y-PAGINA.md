@@ -56,18 +56,31 @@ Un solo estado: `PanelUsuario._estadoMensajes = { texto, pestana, convId }`.
 
 **Buscador igual en ambos.** El chat completo (editar, borrar, "Nuevo mensaje") no se tocó en este cambio; ver sección 9.
 
-## 5. Qué se cambió (3 archivos + 1 prueba)
+## 5. Qué se cambió (4 archivos + 1 prueba)
 
 | Archivo | Cambio |
 |---|---|
 | `js/modules/panel-usuario-3.js` | `_estadoMensajes`, `activarVista`, `_liberarCanalConversacion`. El buscador y las pestañas se pintan desde el estado; `filtrarConversaciones` y `elegirPestanaConversaciones` lo leen y escriben; al pintar la lista se aplica el filtro guardado y se reabre la conversación guardada. "Nuevo chat con persona" no abre la ventana si se está en la página Mensajes. |
 | `js/modules/panel-usuario-1.js` | `menuClick`: guarda la sección actual, apaga la vista al salir de Mensajes, y entra a Mensajes con `activarVista('pagina')`. |
 | `js/modules/auth-modales.js` | `toggleChatFlotante` usa el semáforo; desde la página Mensajes vuelve al muro y abre la ventana. `expandirChatFlotante` ya no pasa parámetros (el estado es común). No marca como leído con la pestaña oculta. |
-| `pruebas/mensajes-semaforo.test.js` | Nueva: 17 pruebas del estado y del semáforo. |
+| `css/estilos.css` | Estilos de la cabecera compacta de la ventana y del menú "⋯". |
+| `pruebas/mensajes-semaforo.test.js` | Nueva: 25 pruebas del estado, el semáforo y la cabecera. |
 
 No se tocó la lógica de búsqueda ni la base de datos.
 
-**Pruebas en local:** semáforo 17/17, mensajes-estilo-messenger 16/16, mensajes-otras-personas 16/16, conexion-pantallas 37/37.
+**Pruebas en local:** semáforo 25/25, mensajes-estilo-messenger 16/16, mensajes-otras-personas 16/16, conexion-pantallas 37/37.
+
+## 5b. Cabecera del chat en la ventana (estilo Messenger)
+
+Lo que se vio: al entrar a un chat en la ventana, el chat reemplaza la lista y la cabecera quedaba apretada (nombre partido en dos líneas, "Última vez" y "Mensaje directo" amontonados, flecha "←" casi invisible, cuatro iconos ocupando el ancho).
+
+Decisión: **una sola ventana, un solo chat a la vez** (no se copian las ventanitas múltiples de Facebook: confunden y cada una sería un canal en vivo más). Lista y chat se alternan dentro de la misma ventana.
+
+- Cabecera compacta: flecha "←" visible, foto de 36 px, nombre en **una línea** (con "…" si es largo) y debajo "Última vez · Mensaje directo" en letra chica.
+- Buscar en la conversación, traducir, reportar y bloquear pasan a un menú **"⋯"** (se cierra al tocar fuera o al elegir una opción).
+- El buscador y las pestañas se quedan en la lista; al volver con "←" siguen con lo escrito (estado compartido).
+- **La página grande no cambia**: conserva los iconos sueltos.
+- Para cambiar de conversación: "←" → lista → elegir otra. Al cambiar se cierra el canal en vivo de la anterior.
 
 ## 6. Seguridad en `mensajes` (aplicado hoy en Supabase)
 
@@ -109,11 +122,16 @@ No se tocó la lógica de búsqueda ni la base de datos.
 - [ ] Cuenta bloqueada por la otra: enviar y recibir.
 - [ ] Cuenta sin conversaciones: lista vacía sin errores.
 - [ ] Cerrar sesión con un chat abierto: el canal se libera.
+- [ ] En la ventana, dentro de un chat: nombre en una línea, "←" visible, botón "⋯" con 4 opciones.
+- [ ] "⋯" → Buscar en la conversación / Traducir / Reportar / Bloquear: cada opción funciona y el menú se cierra.
+- [ ] Dentro del chat, "←" vuelve a la lista con el buscador y la pestaña como estaban.
+- [ ] Elegir otra persona desde la lista: el chat anterior ya no recibe mensajes en vivo.
+- [ ] En la página grande la cabecera del chat sigue igual que antes.
 - [ ] En móvil la ventana no tapa botones importantes.
 
 ## 10. Cómo volver atrás
 
-- **Código:** subir de nuevo la versión anterior de los tres archivos desde el historial de commits de GitHub (o aplicar `cambio-mensajes.diff` al revés con `git apply -R`).
+- **Código:** subir de nuevo la versión anterior de los archivos desde el historial de commits de GitHub (o aplicar `cambio-mensajes.diff` al revés con `git apply -R`).
 - **Base de datos:** el único cambio de hoy es la política de INSERT; el SQL para revertir está en la sección 6.
 
 ## 11. Decisiones
@@ -123,10 +141,11 @@ No se tocó la lógica de búsqueda ni la base de datos.
 - Buscador y pestañas iguales en las dos pantallas, con un solo estado.
 - Conversación abierta heredada **en ambos sentidos**, entrando directo al chat (opción b). Cambia la recomendación inicial (lista con chat marcado).
 - Minimizar = botón verde solamente.
+- Una sola ventana con cabecera estilo Messenger; opciones en "⋯" solo en la ventana.
 - Botón verde en la página Mensajes = vuelta del semáforo (guarda, vuelve al muro, abre la ventana).
 
 **Abiertas**
-- [ ] ¿Editar, borrar y "Nuevo mensaje" quedan solo en la página? Hoy no se cambió nada de eso.
+- [ ] "Nuevo mensaje" (búsqueda por zona) queda solo en la página; la ventana llega a lo completo con ampliar (⤢) y "Ver más en Buscar Personas". Editar y borrar ya existen en la ventana y no se tocaron.
 - [ ] Móvil: ¿ventana o botón verde directo a la página Mensajes?
 - [ ] ¿La página muestra la X para borrar el texto? Hoy depende del botón nativo del navegador en `input type="search"`.
 
