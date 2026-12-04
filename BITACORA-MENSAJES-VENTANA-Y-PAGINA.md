@@ -33,7 +33,7 @@ Ventana y página son **una sola cosa con dos pantallas**. Una se enciende y la 
 | Muro y abres Mensajes (menú o ⤢) | Aparece la página Mensajes. La ventana se minimiza. |
 | Página Mensajes y vas a otra sección | La página se cierra, se libera el chat y la ventana **queda minimizada** (no se abre sola). |
 | Muro y tocas el botón verde | Se abre la ventana sobre el muro, sin ocultarlo. |
-| Página Mensajes y tocas el botón verde | No se abre la ventana (sería la misma lista dos veces); el cursor va al buscador de la página. |
+| Página Mensajes y tocas el botón verde | Se guarda el estado, la página se cierra (vuelve al muro) y la ventana abre con el mismo buscador, pestaña y chat. Es la vuelta del semáforo. |
 
 Una sola función controla todo: `PanelUsuario.activarVista('ventana' | 'pagina' | 'ninguna')`.
 
@@ -62,7 +62,7 @@ Un solo estado: `PanelUsuario._estadoMensajes = { texto, pestana, convId }`.
 |---|---|
 | `js/modules/panel-usuario-3.js` | `_estadoMensajes`, `activarVista`, `_liberarCanalConversacion`. El buscador y las pestañas se pintan desde el estado; `filtrarConversaciones` y `elegirPestanaConversaciones` lo leen y escriben; al pintar la lista se aplica el filtro guardado y se reabre la conversación guardada. "Nuevo chat con persona" no abre la ventana si se está en la página Mensajes. |
 | `js/modules/panel-usuario-1.js` | `menuClick`: guarda la sección actual, apaga la vista al salir de Mensajes, y entra a Mensajes con `activarVista('pagina')`. |
-| `js/modules/auth-modales.js` | `toggleChatFlotante` usa el semáforo y no abre sobre la página Mensajes. `expandirChatFlotante` ya no pasa parámetros (el estado es común). No marca como leído con la pestaña oculta. |
+| `js/modules/auth-modales.js` | `toggleChatFlotante` usa el semáforo; desde la página Mensajes vuelve al muro y abre la ventana. `expandirChatFlotante` ya no pasa parámetros (el estado es común). No marca como leído con la pestaña oculta. |
 | `pruebas/mensajes-semaforo.test.js` | Nueva: 17 pruebas del estado y del semáforo. |
 
 No se tocó la lógica de búsqueda ni la base de datos.
@@ -95,12 +95,13 @@ No se tocó la lógica de búsqueda ni la base de datos.
 
 ## 9. Pruebas que debe pasar (en el navegador)
 
-- [ ] Escribir "juan" en la ventana y ampliar (⤢): la página abre con "juan".
+- [x] Escribir "juan" en la ventana y ampliar (⤢): la página abre con "juan" (confirmado en captura el 04/12).
 - [ ] Escribir "juan" en la página, ir al muro y abrir la ventana: sigue "juan".
 - [ ] Cambiar a "No leídos" en un lado: el otro abre igual.
 - [ ] Abrir un chat en la ventana y ampliar: la página abre dentro del mismo chat.
 - [ ] Abrir un chat en la página, ir al muro y tocar el botón verde: la ventana abre dentro del mismo chat.
-- [ ] En la página Mensajes la ventana no se ve, y el botón verde no la abre.
+- [x] En la página Mensajes la ventana no se ve (confirmado en captura el 04/12).
+- [ ] En la página Mensajes con "juan", tocar el botón verde: vuelve al muro y la ventana abre con "juan".
 - [ ] Ir al muro desde Mensajes: la ventana queda minimizada y no se abre sola.
 - [ ] Mensaje desde la cuenta B: aparece en la cuenta A sin recargar.
 - [ ] Leer en un lado: el contador rojo baja en los tres sitios.
@@ -122,6 +123,7 @@ No se tocó la lógica de búsqueda ni la base de datos.
 - Buscador y pestañas iguales en las dos pantallas, con un solo estado.
 - Conversación abierta heredada **en ambos sentidos**, entrando directo al chat (opción b). Cambia la recomendación inicial (lista con chat marcado).
 - Minimizar = botón verde solamente.
+- Botón verde en la página Mensajes = vuelta del semáforo (guarda, vuelve al muro, abre la ventana).
 
 **Abiertas**
 - [ ] ¿Editar, borrar y "Nuevo mensaje" quedan solo en la página? Hoy no se cambió nada de eso.
