@@ -35,7 +35,7 @@ t('volver a la lista borra la conversación del estado', /volverListaConversacio
 t('menuClick usa el semáforo para Mensajes', p1.includes("this.activarVista('pagina')"));
 t('menuClick apaga al salir de Mensajes', p1.includes("this.activarVista('ninguna')"));
 t('ampliar ya no usa _convIdParaExpandir', !am.includes('_convIdParaExpandir') && !p1.includes('_convIdParaExpandir'));
-t('botón verde no abre ventana sobre la página Mensajes', am.includes("_seccionActual === 'mensajes'"));
+t('botón verde en la página Mensajes: vuelve al muro y abre la ventana', /_seccionActual === 'mensajes'\) \{\s*PanelUsuario\.menuClick\('inicio'\);[^\n]*\n\s*PanelUsuario\.activarVista\('ventana'\)/.test(am));
 t('no marca leído con la pestaña oculta', am.includes('if (!document.hidden) supabase.from'));
 t('nueva conversación en página Mensajes no abre la ventana', p3.includes("this._seccionActual === 'mensajes') { this.cargarConversaciones(convId, 'panel')"));
 console.log(mal ? 'HAY FALLAS: ' + mal : 'TODO BIEN (' + ok + ' pruebas)');
