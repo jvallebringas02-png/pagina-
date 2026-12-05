@@ -868,11 +868,8 @@ Object.assign(PanelUsuario, {
             }
             
             var countEl = document.getElementById('commentsCount-' + productoId);
-            var countBoxEl = document.getElementById('commentsCountBox-' + productoId);
             if (countEl) {
-                var nuevoCount = parseInt(countEl.textContent || '0', 10) + 1;
-                countEl.textContent = nuevoCount;
-                if (countBoxEl) countBoxEl.textContent = nuevoCount;
+                var nuevoCount = this.actualizarContadorComentarios(productoId, 1);
                 await supabase
                     .from('productos')
                     .update({ comentarios_count: nuevoCount })
@@ -911,11 +908,27 @@ Object.assign(PanelUsuario, {
         }
     },
 
+    // Suma o resta al contador de comentarios de una publicación y ajusta "comentario"/"comentarios". Devuelve el nuevo valor.
+    actualizarContadorComentarios: function(productoId, delta) {
+        var countEl = document.getElementById('commentsCount-' + productoId);
+        var countBoxEl = document.getElementById('commentsCountBox-' + productoId);
+        var labelEl = document.getElementById('commentsLabel-' + productoId);
+        if (!countEl) return 0;
+        var nuevo = Math.max(0, parseInt(countEl.textContent || '0', 10) + delta);
+        countEl.textContent = nuevo;
+        if (countBoxEl) countBoxEl.textContent = nuevo;
+        if (labelEl) labelEl.textContent = nuevo === 1 ? 'comentario' : 'comentarios';
+        return nuevo;
+    },
+
     eliminarComentario: async function(comentarioId) {
         if (!confirm('¿Eliminar este comentario?')) return;
         try {
-            await supabase.from('comentarios').delete().eq('id', comentarioId);
+            var rDel = await supabase.from('comentarios').delete().eq('id', comentarioId);
+            if (rDel.error) { this.mostrarToast('No se pudo eliminar el comentario'); return; } // antes mostraba "eliminado" aunque la base lo rechazara
             var el = document.getElementById('comment-' + comentarioId);
+            var post = el && el.closest('.feed-post');
+            if (post && post.dataset.id) this.actualizarContadorComentarios(post.dataset.id, -1);
             if (el) el.remove();
             this.mostrarToast('🗑️ Comentario eliminado');
         } catch (e) {

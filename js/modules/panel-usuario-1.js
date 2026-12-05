@@ -186,7 +186,7 @@ var PanelUsuario = {
             '<div class="feed-post-body"><div class="feed-post-title">' + this.escHtml(item.titulo || item.nombre || 'Sin título') + '</div>' +
             '<div class="feed-post-desc">' + this.escHtml((item.descripcion || item.detalle || '').substring(0, 200)) + '</div>' +
             '<div class="feed-post-price">' + precioHtml + '</div></div>' +
-            '<div class="feed-post-stats">👁️ ' + vistas + ' vistas · <span id="likesCount-' + id + '">' + likesCount + '</span> me gusta · <span id="commentsCount-' + id + '">' + comentariosCount + '</span> comentarios</div>' +
+            '<div class="feed-post-stats">👁️ ' + vistas + ' vistas · <span id="likesCount-' + id + '">' + likesCount + '</span> me gusta · <span id="commentsCount-' + id + '">' + comentariosCount + '</span> <span id="commentsLabel-' + id + '">' + (comentariosCount === 1 ? 'comentario' : 'comentarios') + '</span></div>' +
             '<div class="feed-post-actions">' +
             '<button class="feed-action-btn' + (yaLike ? ' active-like' : '') + '" id="likeBtn-' + id + '" onclick="PanelUsuario.toggleLike(\'' + id + '\')">' + (yaLike ? '💜' : '👍') + ' Me gusta</button>' +
             '<button class="feed-action-btn" onclick="PanelUsuario.toggleComentarios(\'' + id + '\')">💬 Comentar</button>' +
