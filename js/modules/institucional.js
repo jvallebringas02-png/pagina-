@@ -118,15 +118,16 @@ var Institucional = {
     },
 
     // ---------- Modal genérico reutilizable ----------
-    abrirModal: function(titulo, contenidoHTML) {
+    abrirModal: function(titulo, contenidoHTML, icono) {
         var existente = document.getElementById('modalInstitucional');
         if (existente) existente.remove();
         var modal = document.createElement('div');
         modal.id = 'modalInstitucional';
         modal.className = 'modal-overlay';
         modal.style.display = 'flex';
+        modal.style.justifyContent = 'center'; // igual que Seguridad, Reclamos y Contacto: centrado, no pegado a la derecha
         modal.innerHTML = '<div class="modal-fb modal-fb-scroll">' +
-            '<div class="modal-fb-header"><h3>' + titulo + '</h3><button onclick="Institucional.cerrarModal()" style="border:none;background:none;font-size:20px;cursor:pointer;">✕</button></div>' +
+            '<div class="modal-fb-header"><h3>' + (icono ? icono + ' ' : '') + titulo + '</h3><button onclick="Institucional.cerrarModal()" style="border:none;background:none;font-size:20px;cursor:pointer;">✕</button></div>' +
             '<div class="modal-fb-body">' + contenidoHTML + '</div>' +
             '</div>';
         document.body.appendChild(modal);
@@ -208,7 +209,7 @@ var Institucional = {
         } else if (typeof UIController !== 'undefined' && UIController.mostrarQuienesSomosEnMuro) {
             UIController.mostrarQuienesSomosEnMuro(texto);
         } else {
-            this.abrirModal(Institucional.t('titulo_quienes_somos'), '<p>' + escHtml(texto) + '</p>');
+            this.abrirModal(Institucional.t('titulo_quienes_somos'), '<p>' + escHtml(texto) + '</p>', '👥');
         }
     },
 
@@ -300,8 +301,9 @@ Tienes derecho a acceder, rectificar, cancelar u oponerte al uso de tus datos pe
         }
 
         // Se abre de inmediato: en español con el texto de respaldo, en otros idiomas con un aviso de carga
-        if (idioma === 'es') this.abrirModal(titulo, cuerpo('', textoRespaldo));
-        else this.abrirModal(titulo, nota(ui.legal_traduciendo || 'Traduciendo…'));
+        var icono = tituloDB === 'politica_privacidad' ? '🔒' : '📜'; // mismo patrón que Seguridad (🛡️), Reclamos (📋) y Contacto (📥)
+        if (idioma === 'es') this.abrirModal(titulo, cuerpo('', textoRespaldo), icono);
+        else this.abrirModal(titulo, nota(ui.legal_traduciendo || 'Traduciendo…'), icono);
         var modal = document.getElementById('modalInstitucional');
         if (modal) modal.dataset.doc = marca;
 
