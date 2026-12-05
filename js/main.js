@@ -95,7 +95,8 @@ document.addEventListener("DOMContentLoaded", async function() {
         var dropdown = document.getElementById('userMenuDropdown');
         var wrapper = document.getElementById('userMenuDropdownWrapper');
         if (dropdown && dropdown.classList.contains('abierto') && wrapper && !wrapper.contains(e.target)) { PanelUsuario.cerrarMenuPerfil(); }
-        if (!e.target.closest('.autor-menu-wrapper')) { document.querySelectorAll('.autor-menu-dropdown.abierto').forEach(function(d) { d.classList.remove('abierto'); }); }
+        // El menú ⋯ de la publicación se cierra al tocar fuera y también al elegir una de sus opciones
+        if (!e.target.closest('.autor-menu-wrapper') || e.target.closest('.autor-menu-dropdown button')) { document.querySelectorAll('.autor-menu-dropdown.abierto').forEach(function(d) { d.classList.remove('abierto'); }); }
     };
     
     var sesionLocalRestaurada = cargarSesionUsuario();
