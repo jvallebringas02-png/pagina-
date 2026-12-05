@@ -1,4 +1,4 @@
-> **Estado: lista de lo que falta. El código del semáforo y la cabecera ya está subido; falta comprobarlo y cerrar la parte de base de datos.**
+> **Estado: la prueba con dos cuentas se aplaza hasta terminar el panel de admin (decisión del 05/12/2026).** Lista de lo que falta. El código del semáforo y la cabecera ya está subido; falta comprobarlo y cerrar la parte de base de datos.**
 
 # Bitácora — Mensajes: lo que hay que hacer
 
@@ -51,6 +51,9 @@ Se hace en pueba02.vercel.app, recargando con **Ctrl + Shift + R** después de q
 ## 2. Base de datos (Supabase) — lo más delicado
 
 ### 2.1 Confirmar el INSERT endurecido
+**Aplazado: se hará con la prueba de dos cuentas, después del panel de admin.**
+- [x] Ya confirmado el **envío**: el 05/12 daniel envió "hola" a juan y a amerrica y quedó guardado (aparece en cada chat y en la lista). La política nueva no bloquea el envío normal.
+- [ ] Falta confirmar la **recepción**, que es lo que no se pudo ver con una sola cuenta.
 - [ ] Probar con **dos cuentas**: la A escribe a la B y la B responde. Ambas deben poder enviar.
 - [ ] El mensaje debe **llegar en vivo** (Realtime respeta RLS; que se envíe no basta).
 - [ ] Si falla algo, revertir con:
@@ -149,6 +152,8 @@ Principio: RLS **no limita columnas**. Una política UPDATE simple dejaría al r
 
 ## 7. Después del panel de usuario
 
+> **Riesgo de aplazar:** mientras no se pruebe con dos cuentas, no se sabe si el mensaje llega en vivo ni si el contador rojo baja al leer. Es seguro avanzar con el panel de admin, pero esta prueba **debe hacerse antes de la prueba con las 10 personas**.
+
 - [ ] **Panel de admin.** La columna `es_admin` no existe todavía. No usar una columna que el usuario pueda editar en su propia fila: bloquear su UPDATE en RLS o usar una tabla `roles` aparte. Validar el rol en Supabase, no solo ocultando botones.
 - [ ] **Prueba con unas 10 personas.** Antes: cerrar las secciones 2 (base de datos) y 4 (móvil).
 
@@ -158,11 +163,12 @@ Principio: RLS **no limita columnas**. Una política UPDATE simple dejaría al r
 
 1. Subir y desplegar (sección 3).
 2. Comprobar en una cuenta (sección 1).
-3. Leer las políticas reales y probar con dos cuentas (secciones 2.1 a 2.3).
-4. Si el contador no baja, UPDATE seguro (2.4).
-5. Decidir y arreglar móvil (sección 4).
-6. Pendientes aparte (sección 6).
-7. Panel de admin y prueba con 10 personas (sección 7).
+3. Panel de admin (sección 7).
+4. **Antes de las 10 personas:** leer las políticas reales y probar con dos cuentas (secciones 2.1 a 2.3).
+5. Si el contador no baja, UPDATE seguro (2.4).
+6. Decidir y arreglar móvil (sección 4).
+7. Pendientes aparte (sección 6).
+8. Prueba con unas 10 personas.
 
 ## 9. Cómo volver atrás
 
