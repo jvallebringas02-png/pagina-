@@ -511,6 +511,46 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <!-- ============================================ -->
 <!-- MODAL DE CONFIGURACIÓN (intereses y localidad) -->
 <!-- ============================================ -->
+<div id="modalEditarPerfil" class="modal-overlay">
+<div class="modal-fb" style="max-width:520px;max-height:85vh;overflow-y:auto;">
+    <div class="modal-fb-header">
+        <div style="display:flex;align-items:center;gap:8px;">✏️ <span>Editar perfil</span></div>
+        <button class="modal-close" onclick="PanelUsuario.cerrarModalEditarPerfil()">✕</button>
+    </div>
+    <div class="modal-fb-body">
+        <label class="form-label" for="editPerfilNombres">Nombres</label>
+        <input type="text" id="editPerfilNombres" class="form-input" maxlength="60" autocomplete="given-name" style="margin-bottom:14px;">
+
+        <label class="form-label" for="editPerfilApellidos">Apellidos</label>
+        <input type="text" id="editPerfilApellidos" class="form-input" maxlength="60" autocomplete="family-name" style="margin-bottom:14px;">
+
+        <label class="form-label" for="editPerfilUsuario">Nombre de usuario (@)</label>
+        <div style="font-size:12px;color:var(--texto-secundario);margin-bottom:6px;">3 a 30 caracteres: letras, números, punto y guion bajo. Sin espacios. Es único.</div>
+        <input type="text" id="editPerfilUsuario" class="form-input" maxlength="31" autocomplete="off" autocapitalize="off" placeholder="ej: daniel.valle" style="margin-bottom:14px;">
+
+        <label class="form-label" for="editPerfilBio">Biografía</label>
+        <textarea id="editPerfilBio" class="form-input" rows="4" maxlength="300" placeholder="Cuéntales a los demás quién eres o qué vendes" style="resize:vertical;"></textarea>
+        <div id="editPerfilBioContador" style="font-size:12px;color:var(--texto-secundario);text-align:right;margin:4px 0 14px;">0 / 300</div>
+
+        <label class="form-label" for="editPerfilWeb">Sitio web</label>
+        <input type="text" id="editPerfilWeb" class="form-input" maxlength="200" autocomplete="off" placeholder="https://mitienda.com" style="margin-bottom:14px;">
+
+        <label class="form-label" for="editPerfilRed">Red social</label>
+        <input type="text" id="editPerfilRed" class="form-input" maxlength="100" autocomplete="off" placeholder="@mitienda en Instagram" style="margin-bottom:14px;">
+
+        <div style="font-size:12px;color:var(--texto-secundario);margin-bottom:8px;">📍 La ciudad y el país se cambian en <strong>Configuración</strong>.</div>
+
+        <div id="editPerfilAlert" class="alert" style="display:none;margin-top:4px;"></div>
+        <div class="modal-fb-botones" style="margin-top:10px;">
+            <button class="btn-cancelar" onclick="PanelUsuario.cerrarModalEditarPerfil()">Cancelar</button>
+            <button class="btn-compartir" id="editPerfilBtnGuardar" onclick="PanelUsuario.guardarEditarPerfil()">
+                <i class="fas fa-save"></i> Guardar
+            </button>
+        </div>
+    </div>
+</div>
+</div>
+
 <div id="modalConfiguracion" class="modal-overlay">
 <div class="modal-fb" style="max-width:520px;max-height:85vh;overflow-y:auto;">
     <div class="modal-fb-header">
