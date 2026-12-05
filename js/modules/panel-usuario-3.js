@@ -66,8 +66,17 @@ Object.assign(PanelUsuario, {
 
             document.getElementById('pubTitulo').value = p.titulo || '';
             document.getElementById('pubTituloContador').textContent = (p.titulo || '').length + '/100';
-            document.getElementById('pubDescripcion').value = p.descripcion || '';
-            document.getElementById('pubDescripcionContador').textContent = (p.descripcion || '').length + '/500';
+            // Al publicar, "Cantidad/Volumen" y "Busca a cambio" se pegan al final de la descripción.
+            // Al editar se separan de nuevo en sus propios campos, para no verlos duplicados ni repetirlos al guardar.
+            var descEdit = p.descripcion || '';
+            var cantidadEdit = '', buscaEdit = '';
+            var mCant = descEdit.match(/(?:^|\n+)Cantidad\/Volumen: ([^\n]*)/);
+            if (mCant) { cantidadEdit = mCant[1].trim(); descEdit = descEdit.replace(mCant[0], ''); }
+            var mBusca = descEdit.match(/(?:^|\n+)Busca a cambio: ([^\n]*)/);
+            if (mBusca) { buscaEdit = mBusca[1].trim(); descEdit = descEdit.replace(mBusca[0], ''); }
+            descEdit = descEdit.trim();
+            document.getElementById('pubDescripcion').value = descEdit;
+            document.getElementById('pubDescripcionContador').textContent = descEdit.length + '/500';
             document.getElementById('pubCategoria').value = p.categoria || '';
             PanelUsuario._catManual = !!p.categoria; PanelUsuario.rotularCategoria();
 
@@ -76,7 +85,9 @@ Object.assign(PanelUsuario, {
                 this.onModalidadChange();
             }
             document.getElementById('pubPrecio').value = (p.precio != null) ? p.precio : '';
-            document.getElementById('pubCantidad').value = '';
+            document.getElementById('pubCantidad').value = cantidadEdit;
+            var campoBusca = document.getElementById('pubBuscaCambio');
+            if (campoBusca) campoBusca.value = buscaEdit;
 
             var alcanceRadio = document.querySelector('input[name="pubAlcance"][value="' + (p.alcance || 'local') + '"]');
             if (alcanceRadio) alcanceRadio.checked = true;
