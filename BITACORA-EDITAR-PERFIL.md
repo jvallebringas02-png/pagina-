@@ -80,12 +80,18 @@ alter table usuarios drop constraint if exists usuarios_biografia_max300;
 
 **Seguridad que ya estaba:** el trigger `trg_proteger_usuario` impide cambiar `rol_id`, `estado` e `id_estatus` desde el navegador; la política de `usuarios` solo deja editar la propia fila. Texto libre siempre pasa por `escHtml`.
 
+## 4-bis. Ajuste de posición (05/12/2026)
+
+- En la primera prueba el formulario salió pegado a la derecha, tapado en parte por los botones flotantes. Los demás modales (Configuración, Reportar, Compartir, Publicar) ya van centrados por reglas de `css/estilos.css` (línea ~599).
+- Se añadió `#modalEditarPerfil` a esa regla: ahora sale en el centro. `css/estilos.css` pasa a ser el tercer archivo a subir.
+- Se añadió bajo el campo @usuario: *"Si lo dejas vacío, se muestra el inicio de tu correo"*, porque el perfil muestra un @ inventado a partir del correo cuando el campo está vacío.
+
 ## 5. Orden de trabajo
 
 1. [x] Consultas de columnas, duplicados y vista.
 2. [x] SQL aplicado (biografía, índice único, vista).
 3. [x] Formulario y guardado escritos; sintaxis revisada (`node --check`).
-4. [ ] Subir `index.html` y `js/modules/panel-usuario-2.js` a GitHub y esperar el despliegue en Vercel.
+4. [ ] Subir `index.html`, `css/estilos.css` y `js/modules/panel-usuario-2.js` a GitHub y esperar el despliegue en Vercel.
 5. [ ] Probar con cuentas reales (sección 6).
 
 ## 6. Pruebas que debe pasar
