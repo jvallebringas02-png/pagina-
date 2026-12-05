@@ -596,7 +596,7 @@ select.form-input { cursor: pointer; }
 .chat-menu-item:hover { background: var(--fondo-terciario, #F3F4F6); }
 
 /* === Ventanas estilo Facebook (modal-fb) centradas, igual que Seguridad, Reclamos, Contacto y Términos === */
-#modalConfiguracion, #modalReportar, #modalCompartirFB { justify-content: center; }
+#modalConfiguracion, #modalEditarPerfil, #modalReportar, #modalCompartirFB { justify-content: center; }
 
 /* === Ventanas de publicaciones (Publicar/Editar y Vista previa) centradas, igual que el resto === */
 #modalPublicar, #modalVistaPreviaExistente, #modalVistaPreviaPersona { justify-content: center; }
