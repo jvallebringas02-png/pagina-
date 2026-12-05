@@ -601,3 +601,6 @@ select.form-input { cursor: pointer; }
 /* === Ventanas de publicaciones (Publicar/Editar y Vista previa) centradas, igual que el resto === */
 #modalPublicar, #modalVistaPreviaExistente, #modalVistaPreviaPersona { justify-content: center; }
 #modalPublicar .modal-content, #modalVistaPreviaExistente .modal-content, #modalVistaPreviaPersona .modal-content { margin-right: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+/* Reportar: ancho propio (antes se encogía al contenido y "Enviar reporte" se partía en dos líneas) */
+#modalReportar .modal-fb { width: 100%; max-width: 400px; }
