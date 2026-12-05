@@ -113,7 +113,6 @@ Object.assign(PanelUsuario, {
                         ${promedioEstrellas != null ? `<span style="font-size:16px;">${estrellasHtml}</span><strong>${promedioEstrellas.toFixed(1)}/5</strong><span style="color:var(--texto-terciario);font-size:13px;">(${totalResenas})</span>` : `<span style="color:var(--texto-terciario);font-size:13px;">⭐ Sin calificaciones aún</span>`}
                     </div>
                     <div style="color:var(--texto-secundario);font-size:13px;">📦 ${totalPublicaciones || 0} publicaciones</div>
-                    <div style="color:var(--texto-secundario);font-size:13px;">⏱️ Responde en menos de 1 hora</div>
                     ${usuario.biografia ? `<div style="width:100%;color:var(--texto-secundario);font-size:13px;border-top:1px solid var(--borde-suave);padding-top:10px;margin-top:4px;">${this.escHtml((usuario.biografia || '').substring(0, 200))}</div>` : ''}
                 </div>
 
@@ -202,9 +201,9 @@ Object.assign(PanelUsuario, {
             container.innerHTML = `
                 <div style="background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
                     <h3 style="margin-bottom:12px;"><i class="fas fa-info-circle"></i> Acerca de</h3>
-                    <p style="color:var(--texto-secundario);">${this.escHtml(u.biografia || 'Este usuario aún no ha escrito una biografía.')}</p>
+                    <p style="color:var(--texto-secundario);">${this.escHtml(u.biografia || (esMiPerfil ? 'Aún no escribiste tu biografía. Puedes hacerlo en «Editar perfil».' : 'Este usuario aún no ha escrito una biografía.'))}</p>
                     ${u.ciudad ? `<p style="margin-top:12px;color:var(--texto-secundario);"><i class="fas fa-map-marker-alt"></i> ${this.escHtml(u.ciudad)}${u.pais ? ', ' + this.escHtml(u.pais) : ''}</p>` : ''}
-                    ${u.sitio_web ? `<p style="margin-top:12px;"><i class="fas fa-globe"></i> <a href="${this.escHtml(u.sitio_web)}" target="_blank" rel="noopener">${this.escHtml(u.sitio_web)}</a></p>` : ''}
+                    ${u.sitio_web ? (this.urlSegura(u.sitio_web) ? `<p style="margin-top:12px;"><i class="fas fa-globe"></i> <a href="${this.escHtml(this.urlSegura(u.sitio_web))}" target="_blank" rel="noopener noreferrer">${this.escHtml(u.sitio_web)}</a></p>` : `<p style="margin-top:12px;"><i class="fas fa-globe"></i> ${this.escHtml(u.sitio_web)}</p>`) : ''}
                     ${u.red_social ? `<p style="margin-top:12px;"><i class="fas fa-share-alt"></i> ${this.escHtml(u.red_social)}</p>` : ''}
                     ${esMiPerfil ? `<p style="margin-top:12px;color:var(--texto-secundario);"><i class="fas fa-envelope"></i> ${this.escHtml(u.correo_electronico || '')}</p>` : ''}
                 </div>
@@ -263,8 +262,125 @@ Object.assign(PanelUsuario, {
         }
     },
 
-    editarPerfil: function() {
-        alert('✏️ Editar perfil - Próximamente: podrás cambiar biografía, ciudad y más');
+    // Devuelve la URL solo si es http:// o https:// válida; si no, ''. Evita enlaces javascript:.
+    urlSegura: function(valor) {
+        if (!valor) return '';
+        var t = String(valor).trim();
+        if (!t) return '';
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t; // "mitienda.com" -> https://mitienda.com
+        try {
+            var u = new URL(t);
+            if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+            if (!u.hostname || u.hostname.indexOf('.') === -1) return '';
+            return u.href;
+        } catch (e) { return ''; }
+    },
+
+    editarPerfil: async function() {
+        if (!usuarioActual) { toggleAuthModal(true); return; }
+        var self = this;
+        var q = function(id) { return document.getElementById(id); };
+        var rellenar = function(d) {
+            q('editPerfilNombres').value = d.nombres || '';
+            q('editPerfilApellidos').value = d.apellidos || '';
+            q('editPerfilUsuario').value = d.nombre_usuario || '';
+            q('editPerfilBio').value = d.biografia || '';
+            q('editPerfilWeb').value = d.sitio_web || '';
+            q('editPerfilRed').value = d.red_social || '';
+            self.actualizarContadorBio();
+        };
+        rellenar(usuarioActual);
+        q('editPerfilAlert').style.display = 'none';
+        q('editPerfilBio').oninput = function() { self.actualizarContadorBio(); };
+        q('modalEditarPerfil').style.display = 'flex';
+        // Se leen los datos frescos de la base por si la sesión guardada está desactualizada.
+        try {
+            var { data, error } = await supabase.from('usuarios')
+                .select('nombres, apellidos, nombre_usuario, biografia, sitio_web, red_social')
+                .eq('id', usuarioActual.id).single();
+            if (!error && data && q('modalEditarPerfil').style.display === 'flex') rellenar(data);
+        } catch (e) { console.warn('No se pudieron releer los datos del perfil:', e); }
+    },
+
+    actualizarContadorBio: function() {
+        var area = document.getElementById('editPerfilBio');
+        var cont = document.getElementById('editPerfilBioContador');
+        if (area && cont) cont.textContent = area.value.length + ' / 300';
+    },
+
+    cerrarModalEditarPerfil: function() {
+        document.getElementById('modalEditarPerfil').style.display = 'none';
+    },
+
+    guardarEditarPerfil: async function() {
+        var q = function(id) { return document.getElementById(id); };
+        var alertEl = q('editPerfilAlert');
+        var btn = q('editPerfilBtnGuardar');
+        var error = function(msg) {
+            alertEl.className = 'alert alert-error';
+            alertEl.textContent = msg;
+            alertEl.style.display = 'block';
+        };
+        var limpiar = function(t) { return String(t || '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim(); };
+
+        var nombres = limpiar(q('editPerfilNombres').value);
+        var apellidos = limpiar(q('editPerfilApellidos').value);
+        var usuario = limpiar(q('editPerfilUsuario').value).replace(/^@+/, '').toLowerCase();
+        var bio = String(q('editPerfilBio').value || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+        var webCrudo = limpiar(q('editPerfilWeb').value);
+        var red = limpiar(q('editPerfilRed').value);
+
+        if (!nombres) return error('Escribe tu nombre.');
+        if (!apellidos) return error('Escribe tus apellidos.');
+        if (nombres.length > 60 || apellidos.length > 60) return error('Nombres y apellidos: máximo 60 caracteres.');
+        if (usuario && !/^[a-z0-9._]{3,30}$/.test(usuario)) return error('El nombre de usuario debe tener de 3 a 30 caracteres: letras, números, punto o guion bajo, sin espacios.');
+        if (bio.length > 300) return error('La biografía admite 300 caracteres como máximo.');
+        if (red.length > 100) return error('La red social admite 100 caracteres como máximo.');
+        var web = '';
+        if (webCrudo) {
+            web = this.urlSegura(webCrudo);
+            if (!web) return error('El sitio web no es válido. Ejemplo: https://mitienda.com');
+            if (web.length > 200) return error('El sitio web es demasiado largo.');
+        }
+
+        alertEl.style.display = 'none';
+        btn.disabled = true;
+        try {
+            var cambios = {
+                nombres: nombres,
+                apellidos: apellidos,
+                nombre_usuario: usuario || null,
+                biografia: bio || null,
+                sitio_web: web || null,
+                red_social: red || null
+            };
+            var { error: errBd } = await supabase.from('usuarios').update(cambios).eq('id', usuarioActual.id);
+            if (errBd) throw errBd;
+
+            // Se actualiza la sesión local y lo que se ve en pantalla.
+            Object.assign(usuarioActual, cambios);
+            if (typeof guardarSesionUsuario === 'function') guardarSesionUsuario(usuarioActual);
+            window.usuarioActual = usuarioActual;
+            var nombreEl = document.querySelector('#accountBtn .user-email');
+            if (nombreEl) nombreEl.textContent = nombres;
+            var avatarEl = document.querySelector('#accountBtn .user-avatar');
+            if (avatarEl) avatarEl.textContent = (nombres.charAt(0) + apellidos.charAt(0)).toUpperCase();
+
+            this.cerrarModalEditarPerfil();
+            this.mostrarToast('✅ Perfil actualizado');
+            this.cargarPerfilUsuario(usuarioActual.id);
+        } catch (e) {
+            var msg = (e && e.message) || '';
+            if (e && (e.code === '23505' || /nombre_usuario_unico|duplicate key/i.test(msg))) {
+                error('Ese nombre de usuario ya está en uso. Prueba con otro.');
+            } else if (e && (e.code === '23514' || /biografia_max300/i.test(msg))) {
+                error('La biografía admite 300 caracteres como máximo.');
+            } else {
+                error('No se pudo guardar: ' + (msg || 'intenta de nuevo'));
+            }
+        } finally {
+            btn.disabled = false;
+        }
     },
 
     // Revisa que el archivo sea una imagen real y que no pese de más, antes de
