@@ -597,3 +597,7 @@ select.form-input { cursor: pointer; }
 
 /* === Ventanas estilo Facebook (modal-fb) centradas, igual que Seguridad, Reclamos, Contacto y Términos === */
 #modalConfiguracion, #modalReportar, #modalCompartirFB { justify-content: center; }
+
+/* === Ventanas de publicaciones (Publicar/Editar y Vista previa) centradas, igual que el resto === */
+#modalPublicar, #modalVistaPreviaExistente, #modalVistaPreviaPersona { justify-content: center; }
+#modalPublicar .modal-content, #modalVistaPreviaExistente .modal-content, #modalVistaPreviaPersona .modal-content { margin-right: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
