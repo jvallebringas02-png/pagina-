@@ -1082,7 +1082,8 @@ Object.assign(PanelUsuario, {
             var producto = null;
             if (conv.producto_id) { var rp = await supabase.from('productos').select('titulo').eq('id', conv.producto_id).maybeSingle(); producto = rp.data; }
 
-            await supabase.from('mensajes').update({ leido: true }).eq('conversacion_id', convId).neq('emisor_id', usuarioActual.id).eq('leido', false);
+            var rLeido = await supabase.rpc('marcar_leido', { p_conversacion: convId });
+            if (rLeido.error) console.warn('No se pudo marcar como leído:', rLeido.error);
             this.actualizarBadgesMensajes();
             var itemActivo2 = document.getElementById((modo === 'flotante' ? 'floatConvItem-' : 'convItem-') + convId);
             if (itemActivo2) { var badge = itemActivo2.querySelector('.conv-badge'); if (badge) badge.remove(); }

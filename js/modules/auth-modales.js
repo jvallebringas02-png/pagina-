@@ -419,7 +419,7 @@ function iniciarCanalMensajesGlobal() {
             // Si tengo esa conversación abierta ahora mismo, la pinto sin recargar
             if (PanelUsuario._conversacionAbiertaId === m.conversacion_id) {
                 PanelUsuario.agregarMensajeEnVivo(m, PanelUsuario._modoChatActivo);
-                if (!document.hidden) supabase.from('mensajes').update({ leido: true }).eq('id', m.id); // solo si la pestaña se ve
+                if (!document.hidden) supabase.rpc('marcar_leido', { p_conversacion: m.conversacion_id }).then(function(r) { if (r.error) console.warn('No se pudo marcar como leído:', r.error); else PanelUsuario.actualizarBadgesMensajes(); }); // solo si la pestaña se ve
                 else PanelUsuario._pendienteLeerAlVolver = true;
             } else if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
                 var autor = await PanelUsuario.obtenerAutor(m.emisor_id);
@@ -495,8 +495,8 @@ document.addEventListener('visibilitychange', function() {
     PanelUsuario._pendienteLeerAlVolver = false;
     var id = PanelUsuario._conversacionAbiertaId;
     if (!id || !usuarioActual) return;
-    supabase.from('mensajes').update({ leido: true }).eq('conversacion_id', id).neq('emisor_id', usuarioActual.id).eq('leido', false)
-        .then(function() { PanelUsuario.actualizarBadgesMensajes(); });
+    supabase.rpc('marcar_leido', { p_conversacion: id })
+        .then(function(r) { if (r.error) console.warn('No se pudo marcar como leído:', r.error); PanelUsuario.actualizarBadgesMensajes(); });
 });
 
 // Cierra el menú "⋯" del chat al tocar fuera de él
