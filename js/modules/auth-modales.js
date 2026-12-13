@@ -427,6 +427,32 @@ function iniciarCanalMensajesGlobal() {
                 new Notification(nombreAutor, { body: m.texto_original, icon: autor && autor.foto_perfil || undefined });
             }
         })
+        // Cambios en un mensaje que ya existe (editar, eliminar, marcado como leído): si esa conversación
+        // está abierta, se repinta la burbuja sin recargar. Antes solo se escuchaban mensajes NUEVOS (INSERT).
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mensajes' }, function(payload) {
+            var m = payload.new;
+            if (!m || typeof PanelUsuario === 'undefined' || !usuarioActual) return;
+            if (PanelUsuario._conversacionAbiertaId !== m.conversacion_id) return;
+            var lista = PanelUsuario._mensajesActuales || [];
+            var idx = lista.findIndex(function(x) { return x.id === m.id; });
+            if (idx === -1) return;
+            var msg = lista[idx];
+            var cambioContenido = msg.texto_original !== m.texto_original || !!msg.editado !== !!m.editado || !!msg.eliminado !== !!m.eliminado;
+            var cambioLeido = !!msg.leido !== !!m.leido;
+            Object.assign(msg, m);
+            // Solo repintar si cambió el contenido, o si cambió el "visto" de un mensaje MÍO (las palomitas)
+            if (!cambioContenido && !(cambioLeido && msg.emisor_id === usuarioActual.id)) return;
+            var siguiente = lista[idx + 1], anterior = lista[idx - 1];
+            var otro = PanelUsuario._otroInfoActual || {};
+            var opts = {
+                agrupado: !!(anterior && anterior.emisor_id === msg.emisor_id && !anterior.eliminado),
+                mostrarAvatar: !siguiente || siguiente.emisor_id !== msg.emisor_id,
+                fotoOtro: otro.foto, nombreOtro: otro.nombre
+            };
+            document.querySelectorAll('.chat-bubble-row[data-msg-id="' + m.id + '"]').forEach(function(row) {
+                row.outerHTML = PanelUsuario._renderBurbuja(msg, PanelUsuario.tieneTraduccionChatActiva(), opts);
+            });
+        })
         .subscribe();
 }
 function detenerCanalMensajesGlobal() {
