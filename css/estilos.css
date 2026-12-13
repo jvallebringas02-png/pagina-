@@ -604,3 +604,13 @@ select.form-input { cursor: pointer; }
 
 /* Reportar: ancho propio (antes se encogía al contenido y "Enviar reporte" se partía en dos líneas) */
 #modalReportar .modal-fb { width: 100%; max-width: 400px; }
+
+/* === Cajas propias para editar y borrar mensajes (reemplazan prompt/confirm del navegador) === */
+.caja-msg-fondo { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 3000; padding: 16px; }
+.caja-msg { background: var(--fondo-primario, #fff); color: var(--texto-primario, #111827); border-radius: 12px; padding: 18px; width: 100%; max-width: 380px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+.caja-msg-titulo { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.caja-msg-campo { width: 100%; box-sizing: border-box; border: 1px solid #D1D5DB; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+.caja-msg-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.caja-msg-btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; background: var(--fondo-terciario, #F3F4F6); color: inherit; }
+.caja-msg-btn-ok { background: #8B5CF6; color: #fff; }
+.caja-msg-btn-peligro { background: #DC2626; }
