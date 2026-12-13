@@ -1238,7 +1238,7 @@ Object.assign(PanelUsuario, {
             }
         }
         if (m.eliminado) {
-            return '<div class="' + claseFila + '" data-msg-id="' + m.id + '">' + avatarHtml + '<div><div class="chat-bubble" style="font-style:italic;opacity:0.6;">🚫 Mensaje eliminado</div><div class="chat-bubble-hora">' + hora + checkHtml + '</div></div></div>';
+            return '<div class="' + claseFila + '" data-msg-id="' + m.id + '">' + avatarHtml + '<div><div class="chat-bubble" style="font-style:italic;opacity:0.6;">🚫 ' + this.escHtml(textoMensajeAccion('eliminado')) + '</div><div class="chat-bubble-hora">' + hora + checkHtml + '</div></div></div>';
         }
         var contenidoHtml;
         if (m.imagen_url) {
@@ -1249,7 +1249,7 @@ Object.assign(PanelUsuario, {
             var textoMostrar = m.texto_original;
             if (!esMio && traduccionActivaMsgs && m.texto_traducido && m.idioma_destino === (usuarioActual.idioma_preferido || 'es')) textoMostrar = m.texto_traducido;
             var traducidoHtml = (!esMio && textoMostrar === m.texto_traducido && m.idioma_original) ? '<div style="font-size:11px;color:var(--texto-terciario);margin-top:2px;">Traducido del ' + this.escHtml(this.NOMBRES_IDIOMAS[m.idioma_original] || m.idioma_original) + '</div>' : '';
-            var editadoHtml = m.editado ? ' <span style="font-size:11px;opacity:0.6;">(editado)</span>' : '';
+            var editadoHtml = m.editado ? ' <span style="font-size:11px;opacity:0.6;">(' + this.escHtml(textoMensajeAccion('editado')) + ')</span>' : '';
             contenidoHtml = '<div class="chat-bubble">' + this.escHtml(textoMostrar) + editadoHtml + '</div>' + traducidoHtml;
         }
         var accionesHtml = (esMio && !m.imagen_url) ? '<div class="chat-bubble-acciones" style="display:flex;gap:6px;font-size:11px;opacity:0.6;">' +
@@ -1316,22 +1316,79 @@ Object.assign(PanelUsuario, {
     },
 
     // --- Mejora 7: editar / borrar un mensaje propio ---
+    // Cajas propias (en vez de prompt/confirm del navegador): se traducen con textoMensajeAccion y se ven igual en todos los navegadores.
+    // Todo el texto entra con textContent/value, nunca con innerHTML. Devuelven una promesa: texto nuevo (o null si cancela) / true o false.
+    _cajaMensaje: function(opts) {
+        return new Promise(function(resolve) {
+            var fondo = document.createElement('div');
+            fondo.className = 'caja-msg-fondo';
+            var caja = document.createElement('div');
+            caja.className = 'caja-msg';
+            caja.setAttribute('role', 'dialog');
+            caja.setAttribute('aria-modal', 'true');
+            var titulo = document.createElement('div');
+            titulo.className = 'caja-msg-titulo';
+            titulo.textContent = opts.titulo;
+            caja.appendChild(titulo);
+            var campo = null;
+            if (opts.conCampo) {
+                campo = document.createElement('textarea');
+                campo.className = 'caja-msg-campo';
+                campo.rows = 3;
+                campo.maxLength = 2000;
+                campo.value = opts.valor || '';
+                caja.appendChild(campo);
+            }
+            var botones = document.createElement('div');
+            botones.className = 'caja-msg-botones';
+            var bNo = document.createElement('button');
+            bNo.type = 'button'; bNo.className = 'caja-msg-btn'; bNo.textContent = textoMensajeAccion('cancelar');
+            var bSi = document.createElement('button');
+            bSi.type = 'button'; bSi.className = 'caja-msg-btn caja-msg-btn-ok' + (opts.peligro ? ' caja-msg-btn-peligro' : ''); bSi.textContent = opts.textoOk;
+            botones.appendChild(bNo); botones.appendChild(bSi);
+            caja.appendChild(botones);
+            fondo.appendChild(caja);
+            function cerrar(valor) { document.removeEventListener('keydown', teclas, true); fondo.remove(); resolve(valor); }
+            function aceptar() { cerrar(opts.conCampo ? campo.value : true); }
+            function teclas(e) {
+                if (e.key === 'Escape') { e.preventDefault(); cerrar(opts.conCampo ? null : false); }
+                else if (e.key === 'Enter' && !e.shiftKey && opts.conCampo && e.target === campo) { e.preventDefault(); aceptar(); }
+            }
+            bNo.onclick = function() { cerrar(opts.conCampo ? null : false); };
+            bSi.onclick = aceptar;
+            fondo.onclick = function(e) { if (e.target === fondo) cerrar(opts.conCampo ? null : false); };
+            document.addEventListener('keydown', teclas, true);
+            document.body.appendChild(fondo);
+            (campo || bSi).focus();
+            if (campo) campo.setSelectionRange(campo.value.length, campo.value.length);
+        });
+    },
     editarMensajeChat: async function(msgId) {
         var msg = (this._mensajesActuales || []).find(function(m) { return m.id === msgId; });
         if (!msg) return;
-        var nuevoTexto = prompt('Editar mensaje:', msg.texto_original);
-        if (nuevoTexto === null || !nuevoTexto.trim() || nuevoTexto === msg.texto_original) return;
-        var { error } = await supabase.from('mensajes').update({ texto_original: nuevoTexto.trim(), editado: true }).eq('id', msgId);
-        if (error) { this.mostrarToast('No se pudo editar el mensaje.'); return; }
-        msg.texto_original = nuevoTexto.trim();
+        var nuevoTexto = await this._cajaMensaje({ titulo: textoMensajeAccion('editarTitulo'), conCampo: true, valor: msg.texto_original, textoOk: textoMensajeAccion('guardar') });
+        if (nuevoTexto === null || !nuevoTexto.trim() || nuevoTexto.trim() === msg.texto_original) return;
+        nuevoTexto = nuevoTexto.trim();
+        // La traducción guardada era del texto VIEJO: si se deja, la otra persona (con la traducción activa) seguiría viendo el mensaje sin editar.
+        // Se vuelve a traducir al mismo idioma de destino; si no se puede, se borra y ve el texto original editado.
+        var textoTraducido = null;
+        var idiomaDestino = msg.idioma_destino || null;
+        if (msg.texto_traducido && idiomaDestino && idiomaDestino !== msg.idioma_original) {
+            try { textoTraducido = await this.traducirTextoIA(nuevoTexto, idiomaDestino); } catch (e) { textoTraducido = null; }
+        }
+        var { error } = await supabase.from('mensajes').update({ texto_original: nuevoTexto, texto_traducido: textoTraducido, editado: true }).eq('id', msgId);
+        if (error) { this.mostrarToast(textoMensajeAccion('errEditar')); return; }
+        msg.texto_original = nuevoTexto;
+        msg.texto_traducido = textoTraducido;
         msg.editado = true;
         var row = document.querySelector('.chat-bubble-row[data-msg-id="' + msgId + '"]');
         if (row) row.outerHTML = this._renderBurbuja(msg, this.tieneTraduccionChatActiva());
     },
     borrarMensajeChat: async function(msgId) {
-        if (!confirm('¿Eliminar este mensaje para ambos?')) return;
+        var seguro = await this._cajaMensaje({ titulo: textoMensajeAccion('borrarPregunta'), conCampo: false, textoOk: textoMensajeAccion('borrarSi'), peligro: true });
+        if (!seguro) return;
         var { error } = await supabase.from('mensajes').update({ eliminado: true }).eq('id', msgId);
-        if (error) { this.mostrarToast('No se pudo eliminar el mensaje.'); return; }
+        if (error) { this.mostrarToast(textoMensajeAccion('errEliminar')); return; }
         var msg = (this._mensajesActuales || []).find(function(m) { return m.id === msgId; });
         if (msg) msg.eliminado = true;
         var row = document.querySelector('.chat-bubble-row[data-msg-id="' + msgId + '"]');
