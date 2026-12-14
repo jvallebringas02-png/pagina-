@@ -1109,6 +1109,13 @@ Object.assign(PanelUsuario, {
     },
 
     // === ACCIONES SOCIALES (Seguir, Bloquear, Preferido) === [FASE 5 - Funciones Sociales]
+    // Cierra (nunca abre) el menú ⋯ de una publicación. Las acciones Seguir / Preferido / Bloquear lo llaman al terminar:
+    // con toggleMenuAutor, si el menú ya se había cerrado al tocar la opción, lo volvía a abrir.
+    cerrarMenuAutor: function(postId) {
+        var el = document.getElementById('autorMenu-' + postId);
+        if (el) el.classList.remove('abierto');
+    },
+
     toggleMenuAutor: function(postId) {
         var el = document.getElementById('autorMenu-' + postId);
         if (!el) return;
@@ -1135,7 +1142,7 @@ Object.assign(PanelUsuario, {
         } catch (e) {
             this.mostrarToast('Error al seguir');
         }
-        this.toggleMenuAutor(postId);
+        this.cerrarMenuAutor(postId);
     },
 
     toggleFavoritoUsuario: async function(autorUid, postId) {
@@ -1155,7 +1162,7 @@ Object.assign(PanelUsuario, {
         } catch (e) {
             this.mostrarToast('Error al marcar preferido');
         }
-        this.toggleMenuAutor(postId);
+        this.cerrarMenuAutor(postId);
     },
 
     toggleBloqueado: async function(autorUid, postId) {
@@ -1166,7 +1173,7 @@ Object.assign(PanelUsuario, {
             this._bloqueadosCache = null;
             this.limpiarCacheFeed();
             this.mostrarToast('🚫 Usuario bloqueado');
-            this.toggleMenuAutor(postId);
+            this.cerrarMenuAutor(postId);
             this.cargarFeed();
         } catch (e) {
             this.mostrarToast('Error al bloquear');
