@@ -891,8 +891,8 @@ Object.assign(PanelUsuario, {
                 var { count: noLeidos } = await supabase.from('mensajes').select('id', { count: 'exact', head: true }).eq('conversacion_id', c.id).eq('leido', false).neq('emisor_id', usuarioActual.id);
                 var avatarHtml = this.avatarHtml(fotoOtro, nombreOtro, {});
                 var sinLeer = noLeidos ? ' conv-sin-leer' : '';
-                var prefijoTu = (ultimo && ultimo.emisor_id === usuarioActual.id) ? 'Tú: ' : '';
-                var textoVista = ultimo ? (prefijoTu + (ultimo.texto_original || '').substring(0, 50)) : 'Sin mensajes aún';
+                var prefijoTu = (ultimo && ultimo.emisor_id === usuarioActual.id) ? textoMensajeBuscador('tu') : '';
+                var textoVista = ultimo ? (prefijoTu + (ultimo.texto_original || '').substring(0, 50)) : textoMensajeBuscador('sinMensajes');
                 var tituloProd = producto ? producto.titulo : 'Mensaje directo';
                 totalNoLeidos += noLeidos ? 1 : 0;
                 listaHtml += '<div class="conv-item' + sinLeer + '" id="' + prefijoItem + c.id + '" data-buscar="' + this.escHtml((nombreOtro + ' ' + tituloProd).toLowerCase()) + '" data-sin-leer="' + (noLeidos ? 1 : 0) + '" data-otro-id="' + this.escHtml(otroId) + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
@@ -907,7 +907,7 @@ Object.assign(PanelUsuario, {
             var ctx = this._ctxChat(modo);
             var html = (modo === 'panel' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="btn-auth btn-auth-primary" style="width:auto;padding:8px 16px;" onclick="PanelUsuario.abrirModalNuevoMensaje()">✉️ Nuevo mensaje</button></div>' : '') +
                 '<div class="messenger-layout" id="' + ctx.layout + '">' +
-                '<div class="messenger-list">' + this._herramientasConversaciones(modo, totalNoLeidos) + '<div class="conv-list" id="convLista-' + modo + '">' + listaHtml + '</div><div class="conv-sin-resultado" id="convSinResultado-' + modo + '" style="display:none;">No hay chats con ese filtro.</div><div class="conv-otras" id="convOtras-' + modo + '"></div></div>' +
+                '<div class="messenger-list">' + this._herramientasConversaciones(modo, totalNoLeidos) + '<div class="conv-list" id="convLista-' + modo + '">' + listaHtml + '</div><div class="conv-sin-resultado" id="convSinResultado-' + modo + '" style="display:none;">' + this.escHtml(textoMensajeBuscador('sinFiltro')) + '</div><div class="conv-otras" id="convOtras-' + modo + '"></div></div>' +
                 '<div class="messenger-chat-panel" id="' + ctx.chatPanel + '">' +
                 '<div class="messenger-vacio"><div style="font-size:40px;">💬</div><p>Selecciona una conversación para empezar a chatear.</p></div>' +
                 '</div></div>';
@@ -925,10 +925,10 @@ Object.assign(PanelUsuario, {
     // Barra de arriba de la lista de chats (estilo Messenger): buscador + pestañas Todos / No leídos
     _herramientasConversaciones: function(modo, totalNoLeidos) {
         return '<div class="conv-tools">' +
-            '<input type="search" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" name="buscar-mensajes-' + modo + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Buscar en mensajes" aria-label="Buscar en mensajes" value="' + this.escHtml(this._estadoMensajes.texto) + '" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
+            '<input type="search" inputmode="search" enterkeyhint="search" class="conv-buscador" id="convBuscador-' + modo + '" name="buscar-mensajes-' + modo + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-protonpass-ignore="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="' + this.escHtml(textoMensajeBuscador('buscarEnMensajes')) + '" aria-label="' + this.escHtml(textoMensajeBuscador('buscarEnMensajes')) + '" value="' + this.escHtml(this._estadoMensajes.texto) + '" oninput="PanelUsuario.filtrarConversaciones(\'' + modo + '\')">' +
             '<div class="conv-tabs">' +
-            '<button type="button" class="conv-tab' + (this._estadoMensajes.pestana === 'noleidos' ? '' : ' activo') + '" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">Todos</button>' +
-            '<button type="button" class="conv-tab' + (this._estadoMensajes.pestana === 'noleidos' ? ' activo' : '') + '" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">No leídos' + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
+            '<button type="button" class="conv-tab' + (this._estadoMensajes.pestana === 'noleidos' ? '' : ' activo') + '" id="convTabTodos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'todos\')">' + this.escHtml(textoMensajeBuscador('todos')) + '</button>' +
+            '<button type="button" class="conv-tab' + (this._estadoMensajes.pestana === 'noleidos' ? ' activo' : '') + '" id="convTabNoLeidos-' + modo + '" onclick="PanelUsuario.elegirPestanaConversaciones(\'' + modo + '\', \'noleidos\')">' + this.escHtml(textoMensajeBuscador('noLeidos')) + (totalNoLeidos ? ' (' + totalNoLeidos + ')' : '') + '</button>' +
             '</div></div>';
     },
 
@@ -993,19 +993,24 @@ Object.assign(PanelUsuario, {
             var qSeguro = self.escHtml(q);
             var botonVerMas = '<button type="button" class="conv-otras-mas" data-q="' + qSeguro + '" onclick="PanelUsuario.verMasEnBuscarPersonas(this.getAttribute(\'data-q\'))">';
             if (!otras.length) {
-                // Nada en chats ni en personas: guía corta con botón (Buscar Personas tiene zonas, sugerencias y la guía completa)
-                cont2.innerHTML = chatsVisibles ? '' :
-                    '<div class="conv-otras-guia">No encontré chats ni personas con «' + qSeguro + '».' + botonVerMas + 'Buscar «' + qSeguro + '» en Buscar Personas</button></div>';
+                // Sin personas nuevas: si tampoco hay chats, guía corta con botón; si hay chats, solo el botón (siempre hay salida a Buscar Personas,
+                // que tiene zonas, sugerencias y la guía completa). Textos del diccionario i18n-mensajes-buscador.js.
+                var textoBoton = self.escHtml(textoMensajeBuscador('buscarComo', q));
+                cont2.innerHTML = chatsVisibles ?
+                    '<div class="conv-otras-guia">' + botonVerMas + textoBoton + '</button></div>' :
+                    '<div class="conv-otras-guia">' + self.escHtml(textoMensajeBuscador('noEncontre', q)) + botonVerMas + textoBoton + '</button></div>';
                 return;
             }
-            cont2.innerHTML = '<div class="conv-otras-titulo">Otras personas</div>' + otras.map(function(u) {
+            // Personas pero ningún chat que coincida: se dice claro ("No tienes chats con «Mario». Estas personas sí están en la página.")
+            var avisoSinChats = chatsVisibles ? '' : '<div class="conv-otras-guia">' + self.escHtml(textoMensajeBuscador('sinChatsCon', q)) + '</div>';
+            cont2.innerHTML = avisoSinChats + '<div class="conv-otras-titulo">' + self.escHtml(textoMensajeBuscador('otrasPersonas')) + '</div>' + otras.map(function(u) {
                 var nombre = u.nombre_completo || ((u.nombres || '') + ' ' + (u.apellidos || '')).trim() || 'Usuario';
                 var sub = u.nombre_usuario ? '@' + u.nombre_usuario : (u.ofertas && u.ofertas.length ? u.ofertas[0].titulo : '');
                 return '<div class="conv-item conv-otra-persona" onclick="PanelUsuario.abrirChatConPersonaDesdeBuscador(\'' + self.escHtml(u.id) + '\')">' +
                     '<div class="conv-avatar">' + self.avatarHtml(u.foto_perfil || '', nombre, {}) + '</div>' +
                     '<div class="conv-info"><div class="conv-fila"><div class="conv-name">' + self.escHtml(nombre) + '</div></div>' +
                     (sub ? '<div class="conv-preview">' + self.escHtml(sub) + '</div>' : '') + '</div></div>';
-            }).join('') + botonVerMas + 'Ver más en Buscar Personas</button>';
+            }).join('') + botonVerMas + self.escHtml(textoMensajeBuscador('verMas')) + '</button>';
         }, 500);
     },
 
@@ -1035,13 +1040,20 @@ Object.assign(PanelUsuario, {
         var ms = (ahora ? new Date(ahora).getTime() : Date.now()) - f.getTime();
         if (ms < 0) ms = 0;
         var min = Math.floor(ms / 60000);
-        if (min < 1) return 'ahora';
+        // Las palabras ("ahora", "ayer") y la letra de días salen del diccionario i18n-mensajes-buscador.js; sin él (pruebas) quedan en español.
+        var tx = function(clave, porDefecto) { return (typeof textoMensajeBuscador === 'function' ? textoMensajeBuscador(clave) : '') || porDefecto; };
+        if (min < 1) return tx('ahora', 'ahora');
         if (min < 60) return min + ' min';
         var h = Math.floor(min / 60);
         if (h < 24) return h + ' h';
         var d = Math.floor(h / 24);
-        if (d === 1) return 'ayer';
-        if (d < 7) return d + ' d';
+        if (d === 1) return tx('ayer', 'ayer');
+        if (d < 7) return d + ' ' + tx('dia', 'd');
+        // Fecha vieja: día/mes en español; en los demás idiomas, el formato corto de ese idioma (si el navegador no lo soporta, día/mes)
+        var lang = (typeof obtenerIdiomaPreferido === 'function') ? obtenerIdiomaPreferido() : 'es';
+        if (lang !== 'es' && lang !== 'qu' && lang !== 'ay') {
+            try { return f.toLocaleDateString(lang, { day: 'numeric', month: 'numeric' }); } catch (e) { /* cae al formato día/mes */ }
+        }
         return f.getDate() + '/' + (f.getMonth() + 1);
     },
 
@@ -1544,7 +1556,9 @@ Object.assign(PanelUsuario, {
                 var el = document.getElementById(elId);
                 if (!el) return;
                 el.textContent = total;
-                if (elId !== 'mensajesBadge') el.classList.toggle('visible', total > 0);
+                // El globito del menú ya no muestra "0": se esconde cuando no hay mensajes sin leer (los otros dos usan la clase "visible")
+                if (elId === 'mensajesBadge') el.style.display = total > 0 ? '' : 'none';
+                else el.classList.toggle('visible', total > 0);
             });
         } catch (e) { console.warn('No se pudieron actualizar los badges de mensajes:', e); }
     },
