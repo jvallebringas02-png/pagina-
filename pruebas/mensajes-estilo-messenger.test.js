@@ -21,10 +21,10 @@ t('3 d', tiempoCorto(antes(3 * 86400000), ahora) === '3 d');
 t('fecha vieja', /^\d{1,2}\/\d{1,2}$/.test(tiempoCorto(antes(20 * 86400000), ahora)));
 t('vacío', tiempoCorto('', ahora) === '' && tiempoCorto('basura', ahora) === '');
 
-t('buscador en lista', js.includes('Buscar en mensajes') && js.includes('filtrarConversaciones'));
+t('buscador en lista', js.includes("textoMensajeBuscador('buscarEnMensajes')") && js.includes('filtrarConversaciones'));
 t('pestañas', js.includes('Todos') && js.includes('No leídos'));
 t('punto no leído', js.includes('conv-punto') && js.includes('conv-sin-leer'));
-t('"Tú:" en el último mensaje', js.includes("'Tú: '"));
+t('"Tú:" en el último mensaje', js.includes("textoMensajeBuscador('tu')"));
 t('producto sigue mostrándose', js.includes('tituloProd'));
 t('busca sin tildes', js.includes('normalizarBusquedaChat'));
 t('enlace Ver todo', html.includes('Ver todo en Mensajes') && html.includes('floating-chat-window-footer'));
