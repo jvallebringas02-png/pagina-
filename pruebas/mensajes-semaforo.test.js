@@ -36,7 +36,7 @@ t('menuClick usa el semáforo para Mensajes', p1.includes("this.activarVista('pa
 t('menuClick apaga al salir de Mensajes', p1.includes("this.activarVista('ninguna')"));
 t('ampliar ya no usa _convIdParaExpandir', !am.includes('_convIdParaExpandir') && !p1.includes('_convIdParaExpandir'));
 t('botón verde en la página Mensajes: vuelve al muro y abre la ventana', /_seccionActual === 'mensajes'\) \{\s*PanelUsuario\.menuClick\('inicio'\);[^\n]*\n\s*PanelUsuario\.activarVista\('ventana'\)/.test(am));
-t('no marca leído con la pestaña oculta', am.includes('if (!document.hidden) supabase.from'));
+t('no marca leído con la pestaña oculta (usa la función marcar_leido)', am.includes("if (!document.hidden) supabase.rpc('marcar_leido'"));
 t('nueva conversación en página Mensajes no abre la ventana', p3.includes("this._seccionActual === 'mensajes') { this.cargarConversaciones(convId, 'panel')"));
 // --- Cabecera del chat en la ventana (estilo Messenger) ---
 const css = fs.readFileSync(path.join(raiz, 'css/estilos.css'), 'utf8');
