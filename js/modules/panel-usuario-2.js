@@ -158,21 +158,11 @@ Object.assign(PanelUsuario, {
         } catch (e) { this.mostrarToast('No se pudo actualizar. Intenta de nuevo.'); }
     },
 
+    // El botón "Mensaje" del perfil usa la MISMA función que "Otras personas" y "Contactar" (iniciarConversacionDirecta, en panel-usuario-3.js):
+    // filtra chats directos (producto_id null), pone estado 'activo', revisa bloqueos y, si falla, muestra el motivo real.
     iniciarChatDesdePerfil: async function(usuarioId) {
-        try {
-            var { data: convExistente } = await supabase.from('conversaciones').select('id')
-                .or('and(comprador_id.eq.' + usuarioActual.id + ',vendedor_id.eq.' + usuarioId + '),and(comprador_id.eq.' + usuarioId + ',vendedor_id.eq.' + usuarioActual.id + ')')
-                .maybeSingle();
-            var convId = convExistente ? convExistente.id : null;
-            if (!convId) {
-                var { data: nueva, error } = await supabase.from('conversaciones').insert({ comprador_id: usuarioActual.id, vendedor_id: usuarioId }).select('id').single();
-                if (error) throw error;
-                convId = nueva.id;
-            }
-            this.menuClick('mensajes');
-            var self = this;
-            setTimeout(function() { self.abrirConversacion(convId); }, 300);
-        } catch (e) { this.mostrarToast('No se pudo iniciar el chat.'); }
+        if (typeof this.iniciarConversacionDirecta !== 'function') { console.error('remarket-db: falta iniciarConversacionDirecta'); return; }
+        await this.iniciarConversacionDirecta(usuarioId);
     },
 
     cambiarPestanaPerfil: function(tab) {
