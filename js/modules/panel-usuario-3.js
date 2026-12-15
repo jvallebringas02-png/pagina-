@@ -2074,7 +2074,7 @@ Object.assign(PanelUsuario, {
         var titulo = tituloEl ? tituloEl.textContent : 'esta publicación';
         var enlace = window.location.origin + window.location.pathname + '?producto=' + productoId;
         var texto = '📦 Te comparto esta publicación: "' + titulo + '" ' + enlace;
-        var enviados = 0;
+        var enviados = 0, omitidos = 0;
         try {
             for (var i = 0; i < destinatarios.length; i++) {
                 var otroId = destinatarios[i].id;
@@ -2086,6 +2086,7 @@ Object.assign(PanelUsuario, {
                     var { data: nuevaConv, error: errConv } = await supabase.from('conversaciones')
                         .insert({ producto_id: null, comprador_id: usuarioActual.id, vendedor_id: otroId, estado: 'activo' })
                         .select().single();
+                    if (errConv && this._esRechazoPrivacidad(errConv)) { omitidos++; continue; } // no recibe mensajes nuevos de ti: se salta y se sigue con las demás
                     if (errConv) throw errConv;
                     convId = nuevaConv.id;
                 }
@@ -2093,7 +2094,9 @@ Object.assign(PanelUsuario, {
                 await supabase.from('conversaciones').update({ updated_at: new Date().toISOString() }).eq('id', convId);
                 enviados++;
             }
-            this.mostrarToast(tBP(enviados === 1 ? 'enviada1' : 'enviadaN', { x: enviados }));
+            var textoEnviados = enviados ? tBP(enviados === 1 ? 'enviada1' : 'enviadaN', { x: enviados }) : '';
+            var textoOmitidos = omitidos ? (omitidos === 1 ? '1 persona no recibe mensajes nuevos de ti.' : omitidos + ' personas no reciben mensajes nuevos de ti.') : '';
+            this.mostrarToast([textoEnviados, textoOmitidos].filter(Boolean).join(' · ')); // un solo aviso (un segundo toast taparía al primero)
             this.cerrarModalCompartir();
         } catch (e) {
             alertEl.className = 'alert alert-error';
@@ -2134,9 +2137,17 @@ Object.assign(PanelUsuario, {
             else { abrirChatFlotante(); this.cargarConversaciones(convId, 'flotante'); }
         } catch (e) {
             console.error('remarket-db: error al iniciar conversación con', otroId, e);
+            // La regla de Supabase (puede_escribirle) rechaza si la persona no acepta mensajes nuevos de ti o hay un bloqueo.
+            // No se dice cuál de las dos cosas: así no se revela quién bloqueó a quién.
+            if (this._esRechazoPrivacidad(e)) { this.mostrarToast('Esta persona no recibe mensajes nuevos de ti.'); return; }
             var detalle = (e && (e.message || e.error_description || e.details)) || 'motivo desconocido';
             this.mostrarToast('Error al iniciar la conversación: ' + detalle);
         }
+    },
+
+    // true si el error de Supabase es "row-level security" (código 42501): la regla de privacidad dijo que no
+    _esRechazoPrivacidad: function(e) {
+        return !!(e && (e.code === '42501' || /row-level security/i.test(String(e.message || ''))));
     },
 
     toggleMenuMobile: function() {
