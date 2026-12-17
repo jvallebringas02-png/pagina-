@@ -1,6 +1,6 @@
 # Bitácora — Privacidad de mensajes (15/12/2026)
 
-**Estado:** SQL y código escritos. **El SQL NO se ha corrido todavía** (lo corre el usuario en Supabase). Probado: el SQL pasa el analizador de sintaxis de PostgreSQL (`pglast`, 17 sentencias + 10 de vuelta atrás) y las 26 pruebas de `pruebas/` pasan; **no** se ejecutó contra una base real.
+**Estado (actualizado 16/12/2026):** el SQL YA SE CORRIÓ en Supabase y se probó con datos reales: la función `puede_escribirle` hace lo esperado en 6 situaciones (sin bloqueos, yo bloqueé, me bloquearon, «solo seguidos» sin y con seguimiento, y «yo la sigo pero ella a mí no» se rechaza); la seguridad por filas está activa en `conversaciones` y `mensajes`; la política de crear conversaciones exige `puede_escribirle` y la de enviar/editar mensajes exige `conversacion_sin_bloqueo` (Partes 1, 2 y 3 aplicadas). **Pendiente:** la prueba de punta a punta desde el sitio con dos cuentas reales. (Antes: «El SQL NO se ha corrido todavía».)
 **Base:** zip `pagina--main_3` + exportación `pg_policies` del 15/12/2026 (tablas `conversaciones`, `mensajes`, `bloqueados`, `seguidores`; la exportación es completa para esas 4).
 
 ## 1. Qué mostraron las políticas
