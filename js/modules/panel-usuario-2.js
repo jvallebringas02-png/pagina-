@@ -624,6 +624,7 @@ Object.assign(PanelUsuario, {
         if (!usuarioActual) { toggleAuthModal(true); return; }
         this._productoReportando = productoId;
         this._usuarioReportando = null;
+        this._mensajeReportando = null;
         document.getElementById('reportarTitulo').textContent = 'Reportar publicación';
         document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar esta publicación?';
         this._renderOpcionesReportar(this.OPCIONES_REPORTE_PUBLICACION);
@@ -635,8 +636,25 @@ Object.assign(PanelUsuario, {
         if (!usuarioActual) { toggleAuthModal(true); return; }
         this._productoReportando = null;
         this._usuarioReportando = usuarioId;
+        this._mensajeReportando = null;
         document.getElementById('reportarTitulo').textContent = 'Reportar a ' + nombre;
         document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar a este usuario?';
+        this._renderOpcionesReportar(this.OPCIONES_REPORTE_USUARIO);
+        document.getElementById('reportarDetalle').value = '';
+        document.getElementById('reportarAlert').style.display = 'none';
+        document.getElementById('modalReportar').style.display = 'flex';
+    },
+
+    // Reporte de un mensaje concreto del chat. vistaPrevia es solo para que la persona vea cuál reporta (entra con textContent).
+    abrirModalReportarMensaje: function(mensajeId, usuarioId, vistaPrevia) {
+        if (!usuarioActual) { toggleAuthModal(true); return; }
+        this._productoReportando = null;
+        this._usuarioReportando = usuarioId;
+        this._mensajeReportando = mensajeId;
+        var vista = String(vistaPrevia || '').trim();
+        if (vista.length > 80) vista = vista.slice(0, 80) + '…';
+        document.getElementById('reportarTitulo').textContent = 'Reportar mensaje';
+        document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar este mensaje?' + (vista ? ' «' + vista + '»' : '');
         this._renderOpcionesReportar(this.OPCIONES_REPORTE_USUARIO);
         document.getElementById('reportarDetalle').value = '';
         document.getElementById('reportarAlert').style.display = 'none';
@@ -653,20 +671,24 @@ Object.assign(PanelUsuario, {
         var motivo = motivoRadio ? motivoRadio.value : 'Otro';
         var detalle = document.getElementById('reportarDetalle').value.trim();
         try {
-            var { error } = await supabase.from('reportes').insert({
+            var datos = {
                 producto_id: this._productoReportando || null,
                 usuario_reportado_id: this._usuarioReportando || null,
                 usuario_reporta_id: usuarioActual.id,
                 motivo: motivo,
                 detalle: detalle || null,
                 estado: 'pendiente'
-            });
+            };
+            // Solo si se reporta un mensaje: Supabase completa la copia del texto y quién lo escribió (no se confía en lo que mande la página)
+            if (this._mensajeReportando) datos.mensaje_id = this._mensajeReportando;
+            var { error } = await supabase.from('reportes').insert(datos);
             if (error) throw error;
             this.cerrarModalReportar();
-            this.mostrarToast('✅ Gracias por avisarnos. Vamos a revisar esta publicación.');
+            this.mostrarToast(this._mensajeReportando ? '✅ Gracias por avisarnos. Vamos a revisar este mensaje.' : (this._usuarioReportando ? '✅ Gracias por avisarnos. Vamos a revisar a este usuario.' : '✅ Gracias por avisarnos. Vamos a revisar esta publicación.'));
+            this._mensajeReportando = null;
         } catch (e) {
             alertEl.className = 'alert alert-error';
-            alertEl.textContent = 'No se pudo enviar el reporte: ' + (e.message || 'intenta de nuevo');
+            alertEl.textContent = (e && e.code === '23505') ? 'Ya reportaste este mensaje. Lo estamos revisando.' : 'No se pudo enviar el reporte: ' + ((e && e.message) || 'intenta de nuevo');
             alertEl.style.display = 'block';
         }
     },

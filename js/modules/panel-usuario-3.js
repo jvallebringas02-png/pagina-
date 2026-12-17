@@ -1287,7 +1287,7 @@ Object.assign(PanelUsuario, {
         }
         var accionesHtml = (esMio && !m.imagen_url) ? '<div class="chat-bubble-acciones" style="display:flex;gap:6px;font-size:11px;opacity:0.6;">' +
             '<span style="cursor:pointer;" onclick="PanelUsuario.editarMensajeChat(\'' + m.id + '\')">✏️</span>' +
-            '<span style="cursor:pointer;" onclick="PanelUsuario.borrarMensajeChat(\'' + m.id + '\')">🗑️</span></div>' : '';
+            '<span style="cursor:pointer;" onclick="PanelUsuario.borrarMensajeChat(\'' + m.id + '\')">🗑️</span></div>' : (!esMio ? '<div class="chat-bubble-acciones" style="display:flex;gap:6px;font-size:11px;opacity:0.6;"><span style="cursor:pointer;" title="Reportar mensaje" onclick="PanelUsuario.reportarMensajeChat(\'' + m.id + '\')">🚩</span></div>' : '');
         return '<div class="' + claseFila + '" data-msg-id="' + m.id + '" data-texto="' + this.escHtml((m.texto_original || '').toLowerCase()) + '">' + avatarHtml + '<div>' + contenidoHtml + '<div class="chat-bubble-hora">' + hora + checkHtml + '</div>' + accionesHtml + '</div></div>';
     },
 
@@ -1337,7 +1337,10 @@ Object.assign(PanelUsuario, {
             if (errSubida) throw errSubida;
             var { data: urlData } = supabase.storage.from('publicaciones').getPublicUrl(path);
             var { data: nuevoMsg, error } = await supabase.from('mensajes').insert({ conversacion_id: convId, emisor_id: usuarioActual.id, imagen_url: urlData.publicUrl, texto_original: '📷 Foto', leido: false }).select().single();
-            if (error) throw error;
+            if (error) {
+                if (this._esRechazoPrivacidad(error)) { alertEl.className = 'alert alert-error'; alertEl.textContent = 'Esta persona no recibe mensajes nuevos de ti.'; return; }
+                throw error;
+            }
             alertEl.style.display = 'none';
             this.agregarMensajeEnVivo(nuevoMsg, modo);
             await supabase.from('conversaciones').update({ updated_at: new Date().toISOString() }).eq('id', convId);
@@ -1506,6 +1509,27 @@ Object.assign(PanelUsuario, {
         return { ok: true };
     },
 
+    // Traduce un error de Supabase al aviso que ve la persona (sin enseñar texto técnico de la base de datos).
+    // 42501 / row-level security = bloqueo o privacidad (el aviso no dice quién bloqueó a quién); 23514 = lo frenó el disparador de moderación.
+    _textoErrorEnvioChat: function(e) {
+        if (this._esRechazoPrivacidad(e)) return 'Esta persona no recibe mensajes nuevos de ti.';
+        if (e && e.code === '23514') return '🚫 Este mensaje contiene algo que no está permitido en remarket-db.';
+        return 'Error al enviar: ' + ((e && e.message) || 'intenta de nuevo');
+    },
+
+    // --- Reportar un mensaje recibido ---
+    // Abre el mismo cuadro de reportes de "Reportar usuario", pero el reporte guarda QUÉ mensaje fue.
+    // La copia del texto la hace Supabase (sql/reportar-mensaje.sql): así sigue existiendo aunque la otra persona lo edite o lo borre.
+    reportarMensajeChat: async function(msgId) {
+        var msg = (this._mensajesActuales || []).find(function(m) { return m.id === msgId; });
+        if (!msg) {
+            var r = await supabase.from('mensajes').select('id, emisor_id, texto_original, imagen_url').eq('id', msgId).maybeSingle();
+            msg = r && r.data;
+        }
+        if (!msg || !usuarioActual || msg.emisor_id === usuarioActual.id) return;
+        this.abrirModalReportarMensaje(msg.id, msg.emisor_id, msg.imagen_url ? '📷 Foto' : msg.texto_original);
+    },
+
     enviarMensajeChat: async function(convId, otroId, modo) {
         modo = modo || this._modoChatActivo;
         var ctx = this._ctxChat(modo);
@@ -1538,7 +1562,7 @@ Object.assign(PanelUsuario, {
             this.agregarMensajeEnVivo(nuevoMsg, modo);
         } catch (e) {
             alertEl.className = 'alert alert-error';
-            alertEl.textContent = 'Error al enviar: ' + (e.message || 'intenta de nuevo');
+            alertEl.textContent = this._textoErrorEnvioChat(e);
             alertEl.style.display = 'block';
         }
     },
