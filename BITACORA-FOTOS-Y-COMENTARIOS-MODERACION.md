@@ -1,6 +1,6 @@
 # Bitácora — Fotos del chat, comentarios y Supabase (21/12/2026)
 
-**Estado:** código y pruebas listos (`node pruebas/fotos-comentarios.test.js`, 43 pruebas). **Los dos SQL NO se han corrido ni probado contra una base real.** Parte del documento «Esto es lo que falta», puntos 1, 2, 3, 4 (solo peso) y 6.
+**Estado:** código y pruebas listos (`node pruebas/fotos-comentarios.test.js`, 43 pruebas; y la simulación con navegador y base falsos `node pruebas/fotos-comentarios-simulacion.test.js`, 59 comprobaciones). **Los SQL de comentarios y del bucket se corrieron el 21/12 en Supabase sin errores y la prueba de palabras dio 10 de 10 OK; falta probar todo con la página real.** Parte del documento «Esto es lo que falta», puntos 1, 2, 3, 4 (solo peso) y 6.
 
 ## 1. Qué cambió
 **Limpieza (punto 6)**
@@ -40,4 +40,4 @@ Orden recomendado:
 - Las pruebas `mensajes-reportar.test.js` y `mensajes-privacidad.test.js` leen archivos de `sql/` que no venían en el zip analizado; fallan por eso en esa copia, no por estos cambios.
 
 ## 4. Archivos tocados
-`js/modules/panel-usuario-1.js`, `js/modules/panel-usuario-2.js`, `js/modules/panel-usuario-3.js`, `sql/fotos-bucket-y-carpetas.sql` (nuevo), `sql/comentarios-moderacion.sql` (nuevo), `sql/comentarios-moderacion-PRUEBA.sql` (nuevo), `pruebas/fotos-comentarios.test.js` (nuevo), este archivo. Borrados: `panel-usuario-2.js` y `panel-usuario-3.js` de la raíz.
+`js/modules/panel-usuario-1.js`, `js/modules/panel-usuario-2.js`, `js/modules/panel-usuario-3.js`, `sql/fotos-bucket-y-carpetas.sql` (nuevo), `sql/comentarios-moderacion.sql` (nuevo), `sql/comentarios-moderacion-PRUEBA.sql` (nuevo), `pruebas/fotos-comentarios.test.js` (nuevo), `pruebas/fotos-comentarios-simulacion.test.js` (nuevo), este archivo. Borrados: `panel-usuario-2.js` y `panel-usuario-3.js` de la raíz.
