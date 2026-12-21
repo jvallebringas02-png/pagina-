@@ -108,7 +108,7 @@ Object.assign(PanelUsuario, {
     },
 
     // Micro-Paso 3.2: Validación de Fotos (SOLO FOTOS, no videos)
-    // Umbral de sensibilidad del filtro de contenido (0 a 1). 0.75 = equilibrado.
+    // Umbral de sensibilidad del filtro de contenido (0 a 1). Más bajo = más estricto. Valor en uso: 0.60.
     NSFW_UMBRAL: 0.60,
     _modeloNSFW: null,
 
@@ -333,6 +333,44 @@ Object.assign(PanelUsuario, {
         }
     },
 
+    // --- Límites de fotos (chat y publicaciones). Los mismos números deben estar en el bucket (sql/fotos-bucket-y-carpetas.sql). ---
+    FOTO_TIPOS_CHAT: ['image/jpeg', 'image/png', 'image/webp'],
+    FOTO_CHAT_MAX_ORIGINAL_BYTES: 15 * 1024 * 1024, // lo que se acepta ANTES de reducir
+    FOTO_CHAT_LADO_MAX: 1280,                        // lado más largo al subir; al redibujarla se pierden también los datos de GPS
+    FOTO_PUBLICACION_MAX_BYTES: 8 * 1024 * 1024,
+
+    // Lee los primeros bytes del archivo para saber qué es de verdad (no se confía en el nombre ni en file.type).
+    _tipoRealImagen: async function(file) {
+        var b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+        if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+        if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+        if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+        return null;
+    },
+
+    // Redibuja la foto en un canvas con el lado más largo <= FOTO_CHAT_LADO_MAX y la devuelve como JPEG.
+    // Al redibujar no se copian los metadatos (GPS, modelo del teléfono, etc.).
+    _reducirFotoChat: async function(file) {
+        var url = URL.createObjectURL(file);
+        try {
+            var img = new Image();
+            await new Promise(function(resolve, reject) { img.onload = resolve; img.onerror = function() { reject(new Error('no se pudo leer la imagen')); }; img.src = url; });
+            var escala = Math.min(1, this.FOTO_CHAT_LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+            var c2d = canvas.getContext('2d');
+            c2d.fillStyle = '#ffffff'; // PNG/WebP con transparencia: fondo blanco en vez de negro
+            c2d.fillRect(0, 0, canvas.width, canvas.height);
+            c2d.drawImage(img, 0, 0, canvas.width, canvas.height);
+            var blob = await new Promise(function(resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
+            if (!blob) throw new Error('no se pudo reducir la imagen');
+            return blob;
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    },
+
     onFotosSeleccionadas: async function(fileList) {
         var alertEl = document.getElementById('publicarAlert');
         var tiposPermitidos = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -343,6 +381,12 @@ Object.assign(PanelUsuario, {
             if (f.type.indexOf('video') !== -1 || !tiposPermitidos.includes(f.type)) {
                 alertEl.className = 'alert alert-error';
                 alertEl.textContent = '🚫 Solo se permiten fotos (JPG, PNG, GIF, WEBP). No se permiten videos.';
+                alertEl.style.display = 'block';
+                continue;
+            }
+            if (f.size > this.FOTO_PUBLICACION_MAX_BYTES) {
+                alertEl.className = 'alert alert-error';
+                alertEl.textContent = '🚫 La foto pesa demasiado (máximo ' + Math.round(this.FOTO_PUBLICACION_MAX_BYTES / 1048576) + ' MB). Prueba con una más liviana.';
                 alertEl.style.display = 'block';
                 continue;
             }
@@ -1168,7 +1212,7 @@ Object.assign(PanelUsuario, {
                 '<div id="' + ctx.escribiendo + '" style="display:none;padding:0 12px;font-size:12px;color:var(--texto-terciario);">✍️ ' + this.escHtml(nombreOtro) + ' está escribiendo...</div>' +
                 '<div id="' + ctx.modAlert + '" class="alert" style="margin:0 12px;"></div>' +
                 '<form class="chat-input-row" autocomplete="off" onsubmit="return false;">' +
-                '<input type="file" id="' + ctx.fotoInput + '" accept="image/*" style="display:none;" onchange="PanelUsuario.enviarFotoChat(\'' + convId + '\', \'' + otroId + '\', this.files[0], \'' + modo + '\')">' +
+                '<input type="file" id="' + ctx.fotoInput + '" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="PanelUsuario.enviarFotoChat(\'' + convId + '\', \'' + otroId + '\', this.files[0], \'' + modo + '\')">' +
                 '<button type="button" title="Enviar foto" onclick="document.getElementById(\'' + ctx.fotoInput + '\').click()" style="background:none;border:none;font-size:18px;cursor:pointer;padding:0 8px;">📷</button>' +
                 '<input type="text" id="' + ctx.input + '" class="form-input" placeholder="Escribe un mensaje..." autocomplete="off" name="mensaje-chat-' + modo + '" oninput="PanelUsuario.avisarEscribiendo(\'' + modo + '\'); PanelUsuario.actualizarBotonEnvio(\'' + modo + '\');" onkeydown="if(event.key===\'Enter\'){PanelUsuario.enviarMensajeChat(\'' + convId + '\',\'' + otroId + '\',\'' + modo + '\')}">' +
                 '<button type="button" class="btn-auth btn-auth-primary btn-envio-chat" id="' + ctx.input + '_btnEnvio" style="width:auto;padding:10px 18px;" onclick="PanelUsuario.enviarLikeORaTexto(\'' + convId + '\', \'' + otroId + '\', \'' + modo + '\')"><span class="icono-envio">👍</span></button></form>';
@@ -1325,29 +1369,77 @@ Object.assign(PanelUsuario, {
     // --- Mejora 3: enviar foto en el chat ---
     enviarFotoChat: async function(convId, otroId, archivo, modo) {
         if (!archivo) return;
+        if (this._enviandoFotoChat) return; // evita doble envío mientras se revisa/sube
+        this._enviandoFotoChat = true;
         var ctx = this._ctxChat(modo || this._modoChatActivo);
         var alertEl = document.getElementById(ctx.modAlert);
+        var inputFoto = document.getElementById(ctx.fotoInput);
+        var etapa = 'validar';
+        var path = null; // ruta subida a Storage; si el mensaje se rechaza se borra para no dejar archivos huérfanos
+        var mostrarError = function(msg) { alertEl.className = 'alert alert-error'; alertEl.textContent = msg; alertEl.style.display = 'block'; };
         try {
             alertEl.className = 'alert';
             alertEl.textContent = '⏳ Enviando foto...';
             alertEl.style.display = 'block';
-            var ext = (archivo.name.split('.').pop() || 'jpg').toLowerCase();
-            var path = 'chat/' + usuarioActual.id + '/' + Date.now() + '.' + ext;
-            var { error: errSubida } = await supabase.storage.from('publicaciones').upload(path, archivo);
-            if (errSubida) throw errSubida;
+
+            // 1) Tipo real (JPG, PNG o WebP) leído del contenido, y peso máximo antes de reducir
+            if (archivo.size > this.FOTO_CHAT_MAX_ORIGINAL_BYTES) { mostrarError('🚫 La foto pesa demasiado (máximo ' + Math.round(this.FOTO_CHAT_MAX_ORIGINAL_BYTES / 1048576) + ' MB).'); return; }
+            var tipoReal = await this._tipoRealImagen(archivo);
+            if (!tipoReal || this.FOTO_TIPOS_CHAT.indexOf(tipoReal) === -1) { mostrarError('🚫 Solo se permiten fotos JPG, PNG o WebP.'); return; }
+
+            // 2) Reducir (también borra el GPS)
+            etapa = 'reducir';
+            var foto = await this._reducirFotoChat(archivo);
+
+            // 3) Filtro de contenido sobre la foto que realmente se sube
+            etapa = 'revisar';
+            alertEl.textContent = '🔎 Revisando foto...';
+            var resultadoFiltro = await this.fotoEsSegura(foto);
+            if (resultadoFiltro === 'rechazada') { mostrarError('🚫 Esta foto no cumple con nuestras normas de contenido.'); return; }
+            if (resultadoFiltro === 'error') {
+                console.error('enviarFotoChat: no se pudo verificar la foto →', this._ultimoErrorFiltro);
+                mostrarError('⚠️ No pudimos verificar esta foto. Intenta de nuevo o prueba con otra imagen.');
+                return;
+            }
+
+            // 4) Subir (la extensión sale del tipo ya comprobado, no del nombre del archivo)
+            etapa = 'subir';
+            alertEl.textContent = '⏳ Enviando foto...';
+            path = 'chat/' + usuarioActual.id + '/' + Date.now() + '.jpg';
+            var { error: errSubida } = await supabase.storage.from('publicaciones').upload(path, foto, { contentType: 'image/jpeg' });
+            if (errSubida) { path = null; throw errSubida; }
             var { data: urlData } = supabase.storage.from('publicaciones').getPublicUrl(path);
+
+            // 5) Guardar el mensaje
+            etapa = 'guardar';
             var { data: nuevoMsg, error } = await supabase.from('mensajes').insert({ conversacion_id: convId, emisor_id: usuarioActual.id, imagen_url: urlData.publicUrl, texto_original: '📷 Foto', leido: false }).select().single();
             if (error) {
-                if (this._esRechazoPrivacidad(error)) { alertEl.className = 'alert alert-error'; alertEl.textContent = 'Esta persona no recibe mensajes nuevos de ti.'; return; }
+                await this._borrarFotoHuerfana(path);
+                path = null;
+                if (this._esRechazoPrivacidad(error)) { mostrarError('Esta persona no recibe mensajes nuevos de ti.'); return; }
                 throw error;
             }
+            path = null;
             alertEl.style.display = 'none';
             this.agregarMensajeEnVivo(nuevoMsg, modo);
             await supabase.from('conversaciones').update({ updated_at: new Date().toISOString() }).eq('id', convId);
         } catch (e) {
-            alertEl.className = 'alert alert-error';
-            alertEl.textContent = '❌ No se pudo enviar la foto. Intenta de nuevo.';
-            alertEl.style.display = 'block';
+            console.error('enviarFotoChat falló en la etapa "' + etapa + '":', e);
+            if (path) await this._borrarFotoHuerfana(path);
+            mostrarError('❌ No se pudo enviar la foto. Intenta de nuevo.');
+        } finally {
+            this._enviandoFotoChat = false;
+            if (inputFoto) inputFoto.value = ''; // permite elegir la misma foto otra vez
+        }
+    },
+
+    // Borra de Storage una foto que se subió pero cuyo mensaje no se guardó. Si no se puede, queda en la consola.
+    _borrarFotoHuerfana: async function(path) {
+        try {
+            var { error } = await supabase.storage.from('publicaciones').remove([path]);
+            if (error) console.warn('No se pudo borrar la foto huérfana', path, error);
+        } catch (e) {
+            console.warn('No se pudo borrar la foto huérfana', path, e);
         }
     },
 

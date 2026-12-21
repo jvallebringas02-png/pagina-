@@ -201,7 +201,7 @@ var PanelUsuario = {
             '<div id="commentsList-' + id + '" style="margin-bottom:12px;"></div>' +
             '<div class="comment-input-wrapper">' +
             '<div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg, var(--purpura-ia), var(--azul-confianza));color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;" id="commentAvatar-' + id + '">' + (usuarioActual ? ((usuarioActual.nombres || 'U').charAt(0).toUpperCase()) : 'U') + '</div>' +
-            '<input type="text" class="comment-input" id="commentInput-' + id + '" placeholder="Escribe un comentario..." style="flex:1;border:none;padding:10px 0;font-size:14px;outline:none;background:transparent;" onkeydown="if(event.key===\'Enter\'){PanelUsuario.enviarComentarioFB(\'' + id + '\')}">' +
+            '<input type="text" class="comment-input" maxlength="1000" id="commentInput-' + id + '" placeholder="Escribe un comentario..." style="flex:1;border:none;padding:10px 0;font-size:14px;outline:none;background:transparent;" onkeydown="if(event.key===\'Enter\'){PanelUsuario.enviarComentarioFB(\'' + id + '\')}">' +
             '<button onclick="PanelUsuario.enviarComentarioFB(\'' + id + '\')" style="background:var(--purpura-ia);color:#fff;border:none;padding:8px 16px;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;transition:background 0.2s;">Publicar</button>' +
             '</div></div>' +
             '</article>';

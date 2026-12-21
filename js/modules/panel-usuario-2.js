@@ -625,6 +625,7 @@ Object.assign(PanelUsuario, {
         this._productoReportando = productoId;
         this._usuarioReportando = null;
         this._mensajeReportando = null;
+        this._comentarioReportando = null;
         document.getElementById('reportarTitulo').textContent = 'Reportar publicación';
         document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar esta publicación?';
         this._renderOpcionesReportar(this.OPCIONES_REPORTE_PUBLICACION);
@@ -637,6 +638,7 @@ Object.assign(PanelUsuario, {
         this._productoReportando = null;
         this._usuarioReportando = usuarioId;
         this._mensajeReportando = null;
+        this._comentarioReportando = null;
         document.getElementById('reportarTitulo').textContent = 'Reportar a ' + nombre;
         document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar a este usuario?';
         this._renderOpcionesReportar(this.OPCIONES_REPORTE_USUARIO);
@@ -651,10 +653,32 @@ Object.assign(PanelUsuario, {
         this._productoReportando = null;
         this._usuarioReportando = usuarioId;
         this._mensajeReportando = mensajeId;
+        this._comentarioReportando = null;
         var vista = String(vistaPrevia || '').trim();
         if (vista.length > 80) vista = vista.slice(0, 80) + '…';
         document.getElementById('reportarTitulo').textContent = 'Reportar mensaje';
         document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar este mensaje?' + (vista ? ' «' + vista + '»' : '');
+        this._renderOpcionesReportar(this.OPCIONES_REPORTE_USUARIO);
+        document.getElementById('reportarDetalle').value = '';
+        document.getElementById('reportarAlert').style.display = 'none';
+        document.getElementById('modalReportar').style.display = 'flex';
+    },
+
+    // Reporte de un comentario de una publicación. Supabase completa quién lo escribió y guarda la copia del texto
+    // (sql/comentarios-moderacion.sql), igual que con los mensajes del chat.
+    reportarComentario: function(comentarioId, autorId) {
+        if (!usuarioActual) { toggleAuthModal(true); return; }
+        if (autorId === usuarioActual.id) return;
+        this._productoReportando = null;
+        this._usuarioReportando = autorId || null;
+        this._mensajeReportando = null;
+        this._comentarioReportando = comentarioId;
+        var el = document.getElementById('comment-' + comentarioId);
+        var tx = el && el.querySelector('.comment-text');
+        var vista = String((tx && tx.textContent) || '').trim();
+        if (vista.length > 80) vista = vista.slice(0, 80) + '…';
+        document.getElementById('reportarTitulo').textContent = 'Reportar comentario';
+        document.getElementById('reportarPregunta').textContent = '¿Por qué quieres reportar este comentario?' + (vista ? ' «' + vista + '»' : '');
         this._renderOpcionesReportar(this.OPCIONES_REPORTE_USUARIO);
         document.getElementById('reportarDetalle').value = '';
         document.getElementById('reportarAlert').style.display = 'none';
@@ -681,14 +705,17 @@ Object.assign(PanelUsuario, {
             };
             // Solo si se reporta un mensaje: Supabase completa la copia del texto y quién lo escribió (no se confía en lo que mande la página)
             if (this._mensajeReportando) datos.mensaje_id = this._mensajeReportando;
+            // Igual para un comentario: solo se manda el id; autor y copia del texto los pone Supabase
+            if (this._comentarioReportando) datos.comentario_id = this._comentarioReportando;
             var { error } = await supabase.from('reportes').insert(datos);
             if (error) throw error;
             this.cerrarModalReportar();
-            this.mostrarToast(this._mensajeReportando ? '✅ Gracias por avisarnos. Vamos a revisar este mensaje.' : (this._usuarioReportando ? '✅ Gracias por avisarnos. Vamos a revisar a este usuario.' : '✅ Gracias por avisarnos. Vamos a revisar esta publicación.'));
+            this.mostrarToast(this._comentarioReportando ? '✅ Gracias por avisarnos. Vamos a revisar este comentario.' : this._mensajeReportando ? '✅ Gracias por avisarnos. Vamos a revisar este mensaje.' : (this._usuarioReportando ? '✅ Gracias por avisarnos. Vamos a revisar a este usuario.' : '✅ Gracias por avisarnos. Vamos a revisar esta publicación.'));
             this._mensajeReportando = null;
+            this._comentarioReportando = null;
         } catch (e) {
             alertEl.className = 'alert alert-error';
-            alertEl.textContent = (e && e.code === '23505') ? 'Ya reportaste este mensaje. Lo estamos revisando.' : 'No se pudo enviar el reporte: ' + ((e && e.message) || 'intenta de nuevo');
+            alertEl.textContent = (e && e.code === '23505') ? (this._comentarioReportando ? 'Ya reportaste este comentario. Lo estamos revisando.' : 'Ya reportaste este mensaje. Lo estamos revisando.') : 'No se pudo enviar el reporte: ' + ((e && e.message) || 'intenta de nuevo');
             alertEl.style.display = 'block';
         }
     },
@@ -934,7 +961,7 @@ Object.assign(PanelUsuario, {
                             <div class="comment-text">${this.escHtml(c.texto)}</div>
                             <div class="comment-actions">
                                 <button id="commentLikeBtn-${c.id}" onclick="PanelUsuario.likeComentario('${c.id}')"><i class="far fa-thumbs-up"></i> Me gusta <span id="commentLikesCount-${c.id}">${c.likes_count || 0}</span></button>
-                                ${esMio ? `<button class="delete-btn" onclick="PanelUsuario.eliminarComentario('${c.id}')"><i class="fas fa-trash"></i> Eliminar</button>` : ''}
+                                ${esMio ? `<button class="delete-btn" onclick="PanelUsuario.eliminarComentario('${c.id}')"><i class="fas fa-trash"></i> Eliminar</button>` : `<button class="report-btn" title="Reportar comentario" onclick="PanelUsuario.reportarComentario('${c.id}', '${c.usuario_id}')"><i class="fas fa-flag"></i> Reportar</button>`}
                             </div>
                         </div>
                     </div>
@@ -946,11 +973,18 @@ Object.assign(PanelUsuario, {
         }
     },
 
+    COMENTARIO_MAX_LARGO: 1000, // mismo número que el disparador de Supabase
     enviarComentarioFB: async function(productoId) {
         if (!usuarioActual) { toggleAuthModal(true); return; }
         var input = document.getElementById('commentInput-' + productoId);
         var texto = input ? input.value.trim() : '';
         if (!texto) return;
+        // Misma revisión de palabras que el chat (contacto/pagos fuera de la plataforma, teléfonos) + contenido prohibido.
+        // Esto solo da un aviso rápido: la barrera real es el disparador de Supabase (sql/comentarios-moderacion.sql).
+        if (texto.length > this.COMENTARIO_MAX_LARGO) { this.mostrarToast('🚫 El comentario es muy largo (máximo ' + this.COMENTARIO_MAX_LARGO + ' caracteres).'); return; }
+        var mod = this.moderarMensaje(texto);
+        if (!mod.permitido) { this.mostrarToast(mod.motivo); return; }
+        if (this.contieneContenidoProhibido(texto)) { this.mostrarToast('🚫 Este comentario contiene algo que no está permitido en remarket-db.'); return; }
         
         try {
             var { data: comentario, error } = await supabase
@@ -1005,7 +1039,8 @@ Object.assign(PanelUsuario, {
             }
             
         } catch (e) {
-            this.mostrarToast('Error al comentar: ' + (e.message || 'intenta de nuevo'));
+            console.error('enviarComentarioFB falló:', e);
+            this.mostrarToast((e && e.code === '23514') ? '🚫 Este comentario contiene algo que no está permitido en remarket-db.' : 'Error al comentar: ' + ((e && e.message) || 'intenta de nuevo'));
         }
     },
 
