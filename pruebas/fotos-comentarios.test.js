@@ -43,7 +43,13 @@ const relleno = [0, 0, 0, 0, 0, 0, 0, 0];
     t('chat: no hay doble envío y se limpia el input', f.includes('_enviandoFotoChat') && f.includes("inputFoto.value = ''"));
     t('chat: se sigue usando el aviso de privacidad', f.includes('_esRechazoPrivacidad(error)'));
     t('chat: el selector solo ofrece JPG/PNG/WebP', j3.includes('accept="image/jpeg,image/png,image/webp"'));
-    t('reducir: lado máximo 1280 y se redibuja en canvas', /FOTO_CHAT_LADO_MAX: 1280/.test(j3) && /drawImage/.test(extraer(j3, '_reducirFotoChat')) && /toBlob/.test(extraer(j3, '_reducirFotoChat')));
+    t('reducir: lado máximo 1280 en el chat y se redibuja en canvas', /FOTO_CHAT_LADO_MAX: 1280/.test(j3) && /_reducirImagen\(file, this\.FOTO_CHAT_LADO_MAX\)/.test(j3) && /drawImage/.test(extraer(j3, '_reducirImagen')) && /toBlob/.test(extraer(j3, '_reducirImagen')));
+    t('ayudante común: tipo real, peso, reducir y luego filtro', antes(extraer(j3, '_prepararFotoSegura'), '_tipoRealImagen', '_reducirImagen') && antes(extraer(j3, '_prepararFotoSegura'), '_reducirImagen', 'fotoEsSegura'));
+    t('publicaciones: usan el ayudante y la foto reducida es la que se revisa en QR y se sube', /_prepararFotoSegura\(f, \{[^}]*permitirGif: true/.test(j3) && /f = prep\.archivo/.test(j3) && antes(j3, 'f = prep.archivo', 'fotoTieneQRProhibido(f)'));
+    t('publicaciones: la extensión de la ruta sale del tipo, no del nombre (en las dos subidas)', (j3.match(/var ext = this\._extensionImagen\(archivo\);/g) || []).length === 2 && !/archivo\.name\.split/.test(j3));
+    t('perfil y portada: usan el ayudante, sin GIF, y suben la foto reducida', /_subirImagenCuenta/.test(j2) && /permitirGif: false/.test(extraer(j2, '_subirImagenCuenta')) && /upload\(path, prep\.archivo/.test(extraer(j2, '_subirImagenCuenta')) && !/\.upload\(path, file\)/.test(j2));
+    t('perfil y portada: tamaños 800 y 1600 y selector sin GIF', /FOTO_PERFIL_LADO_MAX: 800/.test(j3) && /FOTO_PORTADA_LADO_MAX: 1600/.test(j3) && (j2.match(/accept="image\/jpeg,image\/png,image\/webp"/g) || []).length === 2);
+    t('perfil: si el perfil no se actualiza se borra la foto subida', /_borrarFotoHuerfana\(path, cfg\.bucket\)/.test(j2));
 
     // --- fotos de publicaciones: tope de peso
     t('publicaciones: se rechaza la foto que pesa de más', /f\.size > this\.FOTO_PUBLICACION_MAX_BYTES/.test(j3));
