@@ -393,126 +393,43 @@ Object.assign(PanelUsuario, {
         return null; // sin error
     },
 
-    // === FOTO DE PERFIL Y PORTADA (21/12/2026): el mismo trato que las fotos del chat ===
-    // Antes: tipo según el nombre del archivo, sin reducir (conservaba el GPS), sin filtro de contenido y la foto vieja quedaba pública.
-    // Ahora: tipo según el CONTENIDO, se reduce (borra el GPS), pasa por fotoEsSegura (si no se puede verificar, NO se sube) y se borra la foto anterior.
-    FOTO_USUARIO_MAX_ORIGINAL_BYTES: 10 * 1024 * 1024, // lo que se acepta ANTES de reducir
-    FOTO_PERFIL_LADO: 512,                              // lado más largo de la foto de perfil (se ve en círculo, chica)
-    FOTO_PORTADA_LADO: 1600,                            // lado más largo de la portada
-
-    // Redibuja la imagen en un canvas con el lado más largo <= ladoMax y la devuelve como JPEG (sin metadatos: no queda el GPS).
-    // (Igual que _reducirFotoChat, pero con el tamaño como parámetro.)
-    _reducirFotoPerfil: async function(file, ladoMax) {
-        var url = URL.createObjectURL(file);
+    // Foto de perfil y portada: mismas comprobaciones que las del chat y las publicaciones (tipo real, peso, reducción sin GPS
+    // y filtro de contenido). Solo JPG, PNG o WebP: un GIF animado se saltaría el filtro (solo mira un fotograma).
+    _subirImagenCuenta: async function(file, cfg) {
+        if (!file) return;
+        var input = document.getElementById(cfg.inputId);
+        var path = null;
         try {
-            var img = new Image();
-            await new Promise(function(resolve, reject) { img.onload = resolve; img.onerror = function() { reject(new Error('no se pudo leer la imagen')); }; img.src = url; });
-            var escala = Math.min(1, ladoMax / Math.max(img.naturalWidth, img.naturalHeight));
-            var canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
-            canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
-            var c2d = canvas.getContext('2d');
-            c2d.fillStyle = '#ffffff'; // PNG/WebP con transparencia: fondo blanco en vez de negro
-            c2d.fillRect(0, 0, canvas.width, canvas.height);
-            c2d.drawImage(img, 0, 0, canvas.width, canvas.height);
-            var blob = await new Promise(function(resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
-            if (!blob) throw new Error('no se pudo reducir la imagen');
-            return blob;
-        } finally {
-            URL.revokeObjectURL(url);
-        }
-    },
-
-    // Valida, reduce y revisa la foto. Devuelve { blob } si todo bien, o { aviso, etapa, error } si no se debe subir.
-    _prepararFotoUsuario: async function(file, ladoMax) {
-        if (file.size > this.FOTO_USUARIO_MAX_ORIGINAL_BYTES) return { etapa: 'validar', aviso: 'La imagen pesa demasiado (máximo ' + (this.FOTO_USUARIO_MAX_ORIGINAL_BYTES / 1048576) + ' MB).' };
-        var tipoReal = await this._tipoRealImagen(file); // mira los primeros bytes: no se confía en el nombre ni en file.type
-        if (!tipoReal) return { etapa: 'validar', aviso: 'Ese archivo no es una imagen válida (solo JPG, PNG o WEBP).' };
-        var blob;
-        try { blob = await this._reducirFotoPerfil(file, ladoMax); }
-        catch (e) { return { etapa: 'reducir', error: e, aviso: 'No se pudo leer la imagen. Prueba con otra.' }; }
-        var veredicto = await this.fotoEsSegura(blob); // se revisa la foto YA reducida: la que de verdad se sube
-        if (veredicto === 'rechazada') return { etapa: 'revisar', aviso: '🚫 Esa foto no está permitida en remarket-db.' };
-        if (veredicto !== 'segura') return { etapa: 'revisar', error: new Error(this._ultimoErrorFiltro || 'filtro no disponible'), aviso: 'No se pudo verificar la foto ahora. Intenta de nuevo en un momento.' };
-        return { blob: blob };
-    },
-
-    // De una URL pública de Supabase saca la ruta dentro del bucket, SOLO si está en la carpeta propia (nunca se borra nada ajeno).
-    _rutaPropiaEnBucket: function(url, bucket, prefijo) {
-        var marca = '/object/public/' + bucket + '/';
-        var texto = String(url || '');
-        var i = texto.indexOf(marca);
-        if (i === -1) return null;
-        var ruta;
-        try { ruta = decodeURIComponent(texto.slice(i + marca.length).split('?')[0]); } catch (e) { return null; }
-        if (ruta.indexOf('..') !== -1 || ruta.indexOf(prefijo) !== 0) return null;
-        return ruta;
-    },
-
-    _borrarFotoStorage: async function(bucket, ruta) {
-        try {
-            var { error } = await supabase.storage.from(bucket).remove([ruta]);
-            if (error) console.warn('remarket-db: no se pudo borrar la foto', bucket, ruta, error);
-        } catch (e) {
-            console.warn('remarket-db: no se pudo borrar la foto', bucket, ruta, e);
-        }
-    },
-
-    // Camino común de foto de perfil y portada. o = { file, ladoMax, bucket, carpeta, prefijoNombre, columna, inputId, textoOk }
-    _subirFotoUsuario: async function(o) {
-        if (!o.file) return;
-        if (this._subiendoFotoUsuario) { this.mostrarToast('Espera a que termine la foto anterior.'); return; }
-        this._subiendoFotoUsuario = true;
-        var etapa = 'validar', rutaNueva = null, guardada = false;
-        try {
-            this.mostrarToast('🔎 Revisando la foto… (la primera vez puede tardar unos segundos)');
-            var prep = await this._prepararFotoUsuario(o.file, o.ladoMax);
-            if (!prep.blob) {
-                if (prep.error) console.error('remarket-db: foto de usuario, etapa ' + prep.etapa + ':', prep.error);
-                this.mostrarToast(prep.aviso);
-                return;
+            this.mostrarToast('🔎 Revisando foto...');
+            var prep = await this._prepararFotoSegura(file, { maxBytes: this.FOTO_PERFIL_MAX_BYTES, ladoMax: cfg.ladoMax, permitirGif: false });
+            if (!prep.ok) { this.mostrarToast(prep.motivo); return; }
+            path = cfg.carpeta + '/' + usuarioActual.id + '/' + cfg.prefijo + Date.now() + '.jpg';
+            var { error } = await supabase.storage.from(cfg.bucket).upload(path, prep.archivo, { contentType: 'image/jpeg' });
+            if (error) { path = null; throw error; }
+            var { data: urlData } = supabase.storage.from(cfg.bucket).getPublicUrl(path);
+            var cambio = {}; cambio[cfg.columna] = urlData.publicUrl;
+            var { error: errorGuardar } = await supabase.from('usuarios').update(cambio).eq('id', usuarioActual.id);
+            if (errorGuardar) {
+                await this._borrarFotoHuerfana(path, cfg.bucket); // no dejar la foto subida sin que el perfil la use
+                path = null;
+                throw errorGuardar;
             }
-            etapa = 'subir';
-            rutaNueva = o.carpeta + '/' + usuarioActual.id + '/' + o.prefijoNombre + Date.now() + '.jpg';
-            var { error: errSubida } = await supabase.storage.from(o.bucket).upload(rutaNueva, prep.blob, { contentType: 'image/jpeg' });
-            if (errSubida) throw errSubida;
-            var { data: urlData } = supabase.storage.from(o.bucket).getPublicUrl(rutaNueva);
-            etapa = 'guardar';
-            var cambios = {}; cambios[o.columna] = urlData.publicUrl;
-            var { error: errGuardar } = await supabase.from('usuarios').update(cambios).eq('id', usuarioActual.id);
-            if (errGuardar) throw errGuardar;
-            guardada = true;
-
-            // Foto nueva puesta: se actualiza lo que se ve y se retira la anterior (puede traer GPS o algo que ya no se quiere público).
-            var urlVieja = usuarioActual[o.columna];
-            usuarioActual[o.columna] = urlData.publicUrl;
-            window.usuarioActual = usuarioActual;
-            if (typeof guardarSesionUsuario === 'function') { try { guardarSesionUsuario(usuarioActual); } catch (e) {} }
-            if (o.columna === 'foto_perfil') { var imgCab = document.querySelector('#accountBtn img'); if (imgCab) imgCab.src = urlData.publicUrl; }
-            try { this.limpiarCacheFeed(); } catch (e) {} // el muro guardado en el navegador aún trae la foto vieja
-            var rutaVieja = this._rutaPropiaEnBucket(urlVieja, o.bucket, o.carpeta + '/' + usuarioActual.id + '/');
-            if (rutaVieja && rutaVieja !== rutaNueva) await this._borrarFotoStorage(o.bucket, rutaVieja);
-
-            this.mostrarToast(o.textoOk);
+            this.mostrarToast(cfg.exito);
             this.cargarMiPerfilFB();
         } catch (e) {
-            console.error('remarket-db: no se pudo subir la foto de usuario (etapa ' + etapa + '):', e);
-            // Si se subió pero no se pudo guardar en el perfil, no se deja un archivo suelto
-            if (rutaNueva && !guardada && etapa === 'guardar') await this._borrarFotoStorage(o.bucket, rutaNueva);
-            this.mostrarToast('No se pudo subir la foto. Intenta de nuevo.');
+            console.error('_subirImagenCuenta (' + cfg.columna + ') falló:', e);
+            this.mostrarToast(cfg.errorTexto + ((e && e.message) || 'intenta de nuevo'));
         } finally {
-            this._subiendoFotoUsuario = false;
-            var inp = document.getElementById(o.inputId);
-            if (inp) inp.value = ''; // para poder elegir la misma foto otra vez
+            if (input) input.value = ''; // permite elegir la misma foto otra vez
         }
     },
 
-    subirFotoPerfil: async function(file) {
-        await this._subirFotoUsuario({ file: file, ladoMax: this.FOTO_PERFIL_LADO, bucket: 'avatars', carpeta: 'perfiles', prefijoNombre: 'foto_perfil_', columna: 'foto_perfil', inputId: 'inputFotoPerfil', textoOk: '✅ Foto de perfil actualizada' });
+    subirFotoPerfil: function(file) {
+        return this._subirImagenCuenta(file, { inputId: 'inputFotoPerfil', bucket: 'avatars', carpeta: 'perfiles', prefijo: 'foto_perfil_', columna: 'foto_perfil', ladoMax: this.FOTO_PERFIL_LADO_MAX, exito: '✅ Foto de perfil actualizada', errorTexto: 'Error al subir foto: ' });
     },
 
-    subirPortada: async function(file) {
-        await this._subirFotoUsuario({ file: file, ladoMax: this.FOTO_PORTADA_LADO, bucket: 'portadas', carpeta: 'portadas', prefijoNombre: 'portada_', columna: 'foto_portada', inputId: 'inputPortada', textoOk: '✅ Portada actualizada' });
+    subirPortada: function(file) {
+        return this._subirImagenCuenta(file, { inputId: 'inputPortada', bucket: 'portadas', carpeta: 'portadas', prefijo: 'portada_', columna: 'foto_portada', ladoMax: this.FOTO_PORTADA_LADO_MAX, exito: '✅ Portada actualizada', errorTexto: 'Error al subir portada: ' });
     },
 
     // === COMPARTIR ESTILO FACEBOOK === [FASE 4 - Compartir Publicaciones]

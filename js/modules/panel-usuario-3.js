@@ -338,24 +338,31 @@ Object.assign(PanelUsuario, {
     FOTO_CHAT_MAX_ORIGINAL_BYTES: 15 * 1024 * 1024, // lo que se acepta ANTES de reducir
     FOTO_CHAT_LADO_MAX: 1280,                        // lado más largo al subir; al redibujarla se pierden también los datos de GPS
     FOTO_PUBLICACION_MAX_BYTES: 8 * 1024 * 1024,
+    FOTO_PUBLICACION_LADO_MAX: 1600,
+    FOTO_PERFIL_MAX_BYTES: 5 * 1024 * 1024,
+    FOTO_PERFIL_LADO_MAX: 800,
+    FOTO_PORTADA_LADO_MAX: 1600,
 
     // Lee los primeros bytes del archivo para saber qué es de verdad (no se confía en el nombre ni en file.type).
-    _tipoRealImagen: async function(file) {
+    _tipoRealImagen: async function(file, permitirGif) {
         var b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
         if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
         if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+        if (permitirGif && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'image/gif';
         if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
         return null;
     },
 
     // Redibuja la foto en un canvas con el lado más largo <= FOTO_CHAT_LADO_MAX y la devuelve como JPEG.
     // Al redibujar no se copian los metadatos (GPS, modelo del teléfono, etc.).
-    _reducirFotoChat: async function(file) {
+    _reducirFotoChat: async function(file) { return this._reducirImagen(file, this.FOTO_CHAT_LADO_MAX); },
+
+    _reducirImagen: async function(file, ladoMax) {
         var url = URL.createObjectURL(file);
         try {
             var img = new Image();
             await new Promise(function(resolve, reject) { img.onload = resolve; img.onerror = function() { reject(new Error('no se pudo leer la imagen')); }; img.src = url; });
-            var escala = Math.min(1, this.FOTO_CHAT_LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+            var escala = Math.min(1, ladoMax / Math.max(img.naturalWidth, img.naturalHeight));
             var canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
             canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
@@ -368,6 +375,35 @@ Object.assign(PanelUsuario, {
             return blob;
         } finally {
             URL.revokeObjectURL(url);
+        }
+    },
+
+    // Revisa y prepara una foto antes de subirla: tipo REAL (por el contenido), peso, reducción (que borra el GPS)
+    // y filtro de contenido sobre la foto ya reducida. opc: { maxBytes, ladoMax, permitirGif }.
+    // Devuelve { ok: true, archivo } o { ok: false, motivo } con el aviso listo para mostrar. Un GIF no se reduce (para no perder la animación).
+    _prepararFotoSegura: async function(file, opc) {
+        var etapa = 'validar';
+        try {
+            if (file.size > opc.maxBytes) return { ok: false, motivo: '🚫 La foto pesa demasiado (máximo ' + Math.round(opc.maxBytes / 1048576) + ' MB).' };
+            var tipoReal = await this._tipoRealImagen(file, opc.permitirGif);
+            if (!tipoReal) return { ok: false, motivo: opc.permitirGif ? '🚫 Solo se permiten fotos JPG, PNG, GIF o WebP.' : '🚫 Solo se permiten fotos JPG, PNG o WebP.' };
+            var listo = file;
+            if (tipoReal !== 'image/gif') {
+                etapa = 'reducir';
+                var blob = await this._reducirImagen(file, opc.ladoMax);
+                listo = new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+            }
+            etapa = 'revisar';
+            var resultadoFiltro = await this.fotoEsSegura(listo);
+            if (resultadoFiltro === 'rechazada') return { ok: false, motivo: '🚫 Esta foto no cumple con nuestras normas de contenido.' };
+            if (resultadoFiltro === 'error') {
+                console.error('_prepararFotoSegura: no se pudo verificar la foto →', this._ultimoErrorFiltro);
+                return { ok: false, motivo: '⚠️ No pudimos verificar esta foto. Intenta de nuevo o prueba con otra imagen.' };
+            }
+            return { ok: true, archivo: listo };
+        } catch (e) {
+            console.error('_prepararFotoSegura falló en la etapa "' + etapa + '":', e);
+            return { ok: false, motivo: '❌ No se pudo procesar la foto. Intenta con otra.' };
         }
     },
 
@@ -399,19 +435,14 @@ Object.assign(PanelUsuario, {
             alertEl.className = 'alert';
             alertEl.textContent = '🔎 Revisando foto...';
             alertEl.style.display = 'block';
-            var resultadoFiltro = await this.fotoEsSegura(f);
-            if (resultadoFiltro === 'rechazada') {
+            var prep = await this._prepararFotoSegura(f, { maxBytes: this.FOTO_PUBLICACION_MAX_BYTES, ladoMax: this.FOTO_PUBLICACION_LADO_MAX, permitirGif: true });
+            if (!prep.ok) {
                 alertEl.className = 'alert alert-error';
-                alertEl.textContent = '🚫 Esta foto no cumple con nuestras normas de contenido.';
+                alertEl.textContent = prep.motivo;
                 alertEl.style.display = 'block';
                 continue;
             }
-            if (resultadoFiltro === 'error') {
-                alertEl.className = 'alert alert-error';
-                alertEl.textContent = '⚠️ No pudimos verificar esta foto: ' + (this._ultimoErrorFiltro || 'problema técnico desconocido') + '. Intenta de nuevo o prueba con otra imagen.';
-                alertEl.style.display = 'block';
-                continue;
-            }
+            f = prep.archivo; // la foto ya reducida y sin GPS es la que se revisa y la que se sube
             var qrCheck = await this.fotoTieneQRProhibido(f);
             if (qrCheck.qrTexto) {
                 console.log('🔎 QR detectado en la foto, contenido:', qrCheck.qrTexto);
@@ -424,7 +455,8 @@ Object.assign(PanelUsuario, {
             }
             if (qrCheck.resultado === 'error') {
                 alertEl.className = 'alert alert-error';
-                alertEl.textContent = '⚠️ No pudimos verificar esta foto: ' + (this._ultimoErrorFiltro || 'problema técnico desconocido') + '. Intenta de nuevo o prueba con otra imagen.';
+                console.error('onFotosSeleccionadas: no se pudo revisar el código QR →', this._ultimoErrorFiltro);
+                alertEl.textContent = '⚠️ No pudimos verificar esta foto. Intenta de nuevo o prueba con otra imagen.';
                 alertEl.style.display = 'block';
                 continue;
             }
@@ -698,7 +730,7 @@ Object.assign(PanelUsuario, {
             btn.textContent = '⏳ Subiendo fotos...';
             for (var i = 0; i < this._fotosSeleccionadas.length; i++) {
                 var archivo = this._fotosSeleccionadas[i];
-                var ext = (archivo.name.split('.').pop() || 'jpg').toLowerCase();
+                var ext = this._extensionImagen(archivo);
                 var path = 'productos/' + usuarioActual.id + '/' + Date.now() + '_' + i + '.' + ext;
                 var { error: errSubida } = await supabase.storage.from('publicaciones').upload(path, archivo);
                 if (errSubida) throw errSubida;
@@ -806,7 +838,7 @@ Object.assign(PanelUsuario, {
             var fotos = [];
             for (var i = 0; i < this._fotosSeleccionadas.length; i++) {
                 var archivo = this._fotosSeleccionadas[i];
-                var ext = (archivo.name.split('.').pop() || 'jpg').toLowerCase();
+                var ext = this._extensionImagen(archivo);
                 var path = 'productos/' + usuarioActual.id + '/' + Date.now() + '_' + i + '.' + ext;
                 var { error: errSubida } = await supabase.storage.from('publicaciones').upload(path, archivo);
                 if (errSubida) throw errSubida;
@@ -1434,9 +1466,9 @@ Object.assign(PanelUsuario, {
     },
 
     // Borra de Storage una foto que se subió pero cuyo mensaje no se guardó. Si no se puede, queda en la consola.
-    _borrarFotoHuerfana: async function(path) {
+    _borrarFotoHuerfana: async function(path, bucket) {
         try {
-            var { error } = await supabase.storage.from('publicaciones').remove([path]);
+            var { error } = await supabase.storage.from(bucket || 'publicaciones').remove([path]);
             if (error) console.warn('No se pudo borrar la foto huérfana', path, error);
         } catch (e) {
             console.warn('No se pudo borrar la foto huérfana', path, e);
