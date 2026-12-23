@@ -1,6 +1,6 @@
 # Bitácora — Fotos del chat, comentarios y Supabase (21/12/2026)
 
-**Estado:** código y pruebas listos (`node pruebas/fotos-comentarios.test.js`, 43 pruebas; y la simulación con navegador y base falsos `node pruebas/fotos-comentarios-simulacion.test.js`, 59 comprobaciones). **Los SQL de comentarios y del bucket se corrieron el 21/12 en Supabase sin errores y la prueba de palabras dio 10 de 10 OK; falta probar todo con la página real.** Parte del documento «Esto es lo que falta», puntos 1, 2, 3, 4 (solo peso) y 6.
+**Estado:** código y pruebas listos (`node pruebas/fotos-comentarios.test.js`, 49 pruebas; y la simulación con navegador y base falsos `node pruebas/fotos-comentarios-simulacion.test.js`, 84 comprobaciones). **Los SQL de comentarios y del bucket se corrieron el 21/12 en Supabase sin errores y la prueba de palabras dio 10 de 10 OK; falta probar todo con la página real.** Parte del documento «Esto es lo que falta», puntos 1, 2, 3, 4 (solo peso) y 6.
 
 ## 1. Qué cambió
 **Limpieza (punto 6)**
@@ -23,6 +23,13 @@
 
 **Fotos de publicaciones (punto 4, solo peso)**
 - Se rechaza una foto de más de 8 MB al elegirla (`FOTO_PUBLICACION_MAX_BYTES`).
+
+## 1b. Fotos de perfil, portada y publicaciones (21/12/2026, segunda entrega)
+- Nuevo ayudante `_prepararFotoSegura` (panel-usuario-3.js): tipo REAL por el contenido, peso, reducción (borra el GPS) y filtro de contenido sobre la foto ya reducida. Lo usan perfil, portada y publicaciones.
+- **Foto de perfil:** 800 px, máximo 5 MB, bucket `avatars`. **Portada:** 1600 px, máximo 5 MB, bucket `portadas`. Ya pasan por el filtro de contenido (antes no). Solo JPG, PNG o WebP: se quitó el GIF porque un GIF animado se saltaba el filtro (solo mira un fotograma). Si falla guardar el perfil, se borra la foto subida.
+- **Publicaciones:** las fotos se reducen a 1600 px (pierden el GPS), se revisan ya reducidas (filtro y QR) y la extensión de la ruta sale del tipo comprobado. El GIF sigue permitido y no se toca (para no perder la animación).
+- Los mensajes técnicos del filtro ya no se muestran a la persona; quedan en la consola.
+- **Pendiente:** los buckets `avatars` y `portadas` siguen sin límite de peso, tipos ni carpeta propia en Supabase (falta mirar su estado y preparar el SQL).
 
 ## 2. SQL (hay que correrlo en Supabase)
 Orden recomendado:
