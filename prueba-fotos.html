@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de revisión de fotos</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem;line-height:1.5}
+li{display:flex;gap:.8rem;align-items:center;padding:.6rem 0;border-bottom:1px solid #8886}
+ul{list-style:none;padding:0}
+img{width:5rem;height:5rem;object-fit:cover}
+.segura{border-left:.4rem solid #1a8a4a}.dudosa{border-left:.4rem solid #c98a00}.prohibida{border-left:.4rem solid #c62828}
+li{padding-left:.6rem}
+</style>
+</head>
+<body>
+<h1>Prueba de revisión de fotos</h1>
+<p>Elige una foto. No se publica ni se guarda, pero se envía a Groq para revisarla. Antes, inicia sesión como administrador en la página principal.</p>
+<input type="file" id="foto" accept="image/jpeg,image/png,image/webp" aria-label="Elegir foto">
+<ul id="lista" aria-live="polite"></ul>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config-supabase.js"></script>
+<script>
+// Reduce a 1024 px y convierte a JPG (también quita el GPS)
+async function reducir(archivo) {
+  const img = await createImageBitmap(archivo);
+  const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+document.getElementById('foto').addEventListener('change', async e => {
+  const input = e.target, archivo = input.files[0];
+  if (!archivo) return;
+  input.disabled = true;
+  const li = document.createElement('li'), mini = document.createElement('img'), texto = document.createElement('span');
+  mini.alt = archivo.name; texto.textContent = 'Revisando…';
+  li.append(mini, texto); document.getElementById('lista').prepend(li);
+  try {
+    const imagen = await reducir(archivo);
+    mini.src = imagen;
+    const { data, error } = await supabase.functions.invoke('revisar-foto', { body: { imagen } });
+    if (error) {
+      const detalle = await error.context?.json?.().catch(() => null);
+      throw new Error(detalle?.error || error.message);
+    }
+    li.className = data.veredicto;
+    texto.textContent = `${data.veredicto.toUpperCase()}: ${data.motivo} (${data.tokens ?? '?'} tokens)`;
+  } catch (err) {
+    texto.textContent = 'No se revisó: ' + err.message;
+  } finally {
+    input.disabled = false; input.value = '';
+  }
+});
+</script>
+</body>
+</html>
