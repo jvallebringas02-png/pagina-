@@ -700,6 +700,50 @@ Object.assign(PanelUsuario, {
         }
     },
 
+    // Revisa cada foto ANTES de subirla a la carpeta pública. Si alguna no está aprobada, lanza un error.
+    revisarFotosPublicacion: async function(archivos) {
+        var enRevision = 0;
+        for (var i = 0; i < archivos.length; i++) {
+            var numero = 'La foto ' + (i + 1);
+            var img = await createImageBitmap(archivos[i]);
+            var k = Math.min(1, 1024 / Math.max(img.width, img.height));
+            var c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            var x = c.getContext('2d');
+            x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+            x.drawImage(img, 0, 0, c.width, c.height);
+            var copia = await new Promise(function(ok) { c.toBlob(ok, 'image/jpeg', 0.85); });
+            var resumen = await crypto.subtle.digest('SHA-256', await copia.arrayBuffer());
+            var huella = Array.from(new Uint8Array(resumen), function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+
+            var previa = await supabase.from('fotos_revision').select('id, estado')
+                .eq('usuario_id', usuarioActual.id).eq('huella', huella)
+                .order('creada_en', { ascending: false }).limit(1);
+            if (previa.error) throw previa.error;
+            var fila = previa.data[0];
+
+            if (!fila) {
+                var ruta = usuarioActual.id + '/' + Date.now() + '_' + i + '.jpg';
+                var subida = await supabase.storage.from('fotos-pendientes').upload(ruta, copia, { contentType: 'image/jpeg' });
+                if (subida.error) throw subida.error;
+                var alta = await supabase.from('fotos_revision')
+                    .insert({ usuario_id: usuarioActual.id, origen: 'publicacion', bucket: 'fotos-pendientes', ruta: ruta, huella: huella })
+                    .select('id, estado').single();
+                if (alta.error) throw alta.error;
+                fila = alta.data;
+            }
+
+            var estado = fila.estado;
+            if (estado === 'pendiente') {
+                var r = await supabase.functions.invoke('revisar-foto', { body: { id: fila.id } });
+                if (!r.error) estado = { segura: 'aprobada', dudosa: 'dudosa', prohibida: 'rechazada' }[r.data.veredicto];
+            }
+            if (estado === 'rechazada') throw new Error(numero + ' no cumple nuestras normas. Cámbiala por otra.');
+            if (estado !== 'aprobada') enRevision++;
+        }
+        if (enRevision) throw new Error('Hay ' + enRevision + ' foto(s) en revisión y todavía no se publica nada. Vuelve a intentarlo más tarde con las mismas fotos.');
+    },
+
     // PASO 2a: el usuario confirma, recién aquí se sube todo de verdad
     confirmarPublicacionFinal: async function() {
         var datos = this._datosPublicacionPendiente;
@@ -727,6 +771,8 @@ Object.assign(PanelUsuario, {
             }
 
             var fotos = (this._fotosExistentesEdit || []).slice();
+            btn.textContent = '🔎 Revisando fotos...';
+            await this.revisarFotosPublicacion(this._fotosSeleccionadas);
             btn.textContent = '⏳ Subiendo fotos...';
             for (var i = 0; i < this._fotosSeleccionadas.length; i++) {
                 var archivo = this._fotosSeleccionadas[i];
@@ -835,6 +881,7 @@ Object.assign(PanelUsuario, {
         var botones = document.querySelectorAll('.modal-fb-botones button');
         botones.forEach(function(b) { b.disabled = true; });
         try {
+            await this.revisarFotosPublicacion(this._fotosSeleccionadas);
             var fotos = [];
             for (var i = 0; i < this._fotosSeleccionadas.length; i++) {
                 var archivo = this._fotosSeleccionadas[i];
