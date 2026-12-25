@@ -701,7 +701,7 @@ Object.assign(PanelUsuario, {
     },
 
     // Revisa cada foto ANTES de subirla a la carpeta pública. Si alguna no está aprobada, lanza un error.
-    revisarFotosPublicacion: async function(archivos) {
+    revisarFotosPublicacion: async function(archivos, origen) {
         var enRevision = 0;
         for (var i = 0; i < archivos.length; i++) {
             var numero = 'La foto ' + (i + 1);
@@ -727,7 +727,7 @@ Object.assign(PanelUsuario, {
                 var subida = await supabase.storage.from('fotos-pendientes').upload(ruta, copia, { contentType: 'image/jpeg' });
                 if (subida.error) throw subida.error;
                 var alta = await supabase.from('fotos_revision')
-                    .insert({ usuario_id: usuarioActual.id, origen: 'publicacion', bucket: 'fotos-pendientes', ruta: ruta, huella: huella })
+                    .insert({ usuario_id: usuarioActual.id, origen: origen || 'publicacion', bucket: 'fotos-pendientes', ruta: ruta, huella: huella })
                     .select('id, estado').single();
                 if (alta.error) throw alta.error;
                 fila = alta.data;
@@ -741,7 +741,7 @@ Object.assign(PanelUsuario, {
             if (estado === 'rechazada') throw new Error(numero + ' no cumple nuestras normas. Cámbiala por otra.');
             if (estado !== 'aprobada') enRevision++;
         }
-        if (enRevision) throw new Error('Hay ' + enRevision + ' foto(s) en revisión y todavía no se publica nada. Vuelve a intentarlo más tarde con las mismas fotos.');
+        if (enRevision) throw new Error('Hay ' + enRevision + ' foto(s) en revisión y todavía no se guarda nada. Vuelve a intentarlo más tarde con las mismas fotos.');
     },
 
     // PASO 2a: el usuario confirma, recién aquí se sube todo de verdad

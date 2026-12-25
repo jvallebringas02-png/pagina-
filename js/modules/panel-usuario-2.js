@@ -403,6 +403,7 @@ Object.assign(PanelUsuario, {
             this.mostrarToast('🔎 Revisando foto...');
             var prep = await this._prepararFotoSegura(file, { maxBytes: this.FOTO_PERFIL_MAX_BYTES, ladoMax: cfg.ladoMax, permitirGif: false });
             if (!prep.ok) { this.mostrarToast(prep.motivo); return; }
+            await this.revisarFotosPublicacion([prep.archivo], cfg.columna === 'foto_portada' ? 'portada' : 'perfil');
             path = cfg.carpeta + '/' + usuarioActual.id + '/' + cfg.prefijo + Date.now() + '.jpg';
             var { error } = await supabase.storage.from(cfg.bucket).upload(path, prep.archivo, { contentType: 'image/jpeg' });
             if (error) { path = null; throw error; }
