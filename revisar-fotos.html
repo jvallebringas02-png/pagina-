@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Revisar fotos</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem;line-height:1.5}
+article{border-bottom:1px solid #8886;padding:1rem 0}
+img{max-width:100%;max-height:20rem;display:block}
+button{font:inherit;padding:.5rem 1rem;margin:.25rem .5rem .25rem 0;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Revisar fotos</h1>
+<p>Fotos dudosas y pendientes, de la más antigua a la más nueva. Aprobar o rechazar solo cambia su estado en la cola.</p>
+<button id="actualizar">Actualizar lista</button>
+<p id="aviso" role="status"></p>
+<div id="lista"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config-supabase.js"></script>
+<script>
+const aviso = document.getElementById('aviso'), lista = document.getElementById('lista');
+const crear = (etiqueta, texto) => Object.assign(document.createElement(etiqueta), { textContent: texto || '' });
+
+async function cargar() {
+  lista.textContent = '';
+  aviso.textContent = 'Cargando…';
+  const { data: admin } = await supabase.rpc('fotos_es_admin');
+  if (admin !== true) { aviso.textContent = 'Inicia sesión como administrador en la página principal.'; return; }
+  const { data, error } = await supabase.from('fotos_revision').select('*')
+    .in('estado', ['dudosa', 'pendiente']).order('creada_en').limit(30);
+  if (error) { aviso.textContent = 'No se pudo cargar: ' + error.message; return; }
+  aviso.textContent = data.length ? data.length + ' por revisar' : 'No hay fotos por revisar.';
+  for (const foto of data) await mostrar(foto);
+}
+
+async function mostrar(foto) {
+  const caja = crear('article');
+  const { data, error } = await supabase.storage.from(foto.bucket).createSignedUrl(foto.ruta, 600);
+  if (error) caja.append(crear('p', 'No se pudo abrir la imagen: ' + error.message));
+  else caja.append(Object.assign(crear('img'), { src: data.signedUrl, alt: 'Foto por revisar' }));
+  caja.append(crear('p', `${foto.estado.toUpperCase()} (${foto.origen}): ${foto.motivo || 'sin revisar por la IA'}`));
+  const boton = (texto, accion) => {
+    const b = crear('button', texto);
+    b.onclick = async () => {
+      caja.querySelectorAll('button').forEach(x => x.disabled = true);
+      try { await accion(); }
+      catch (e) { aviso.textContent = 'Error: ' + e.message; caja.querySelectorAll('button').forEach(x => x.disabled = false); }
+    };
+    caja.append(b);
+  };
+  boton('Aprobar', () => decidir(foto, 'aprobada', caja));
+  boton('Rechazar', () => decidir(foto, 'rechazada', caja));
+  if (foto.estado === 'pendiente') boton('Revisar con IA', async () => {
+    const { error } = await supabase.functions.invoke('revisar-foto', { body: { id: foto.id } });
+    if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || error.message);
+    await cargar();
+  });
+  lista.append(caja);
+}
+
+async function decidir(foto, estado, caja) {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase.from('fotos_revision')
+    .update({ estado, revisada_por: user.id, revisada_en: new Date().toISOString() })
+    .eq('id', foto.id).select('id');
+  if (error) throw error;
+  if (!data.length) throw new Error('No se guardó el cambio');
+  caja.remove();
+  aviso.textContent = 'Foto ' + estado + '.';
+}
+
+document.getElementById('actualizar').onclick = cargar;
+cargar();
+</script>
+</body>
+</html>
