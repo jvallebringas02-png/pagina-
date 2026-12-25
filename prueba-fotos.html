@@ -17,8 +17,9 @@ li{padding-left:.6rem}
 </head>
 <body>
 <h1>Prueba de revisión de fotos</h1>
-<p>Elige una foto. No se publica ni se guarda, pero se envía a Groq para revisarla. Antes, inicia sesión como administrador en la página principal.</p>
+<p>Elige una foto. No se publica, pero se envía a Groq para revisarla. Antes, inicia sesión como administrador en la página principal.</p>
 <input type="file" id="foto" accept="image/jpeg,image/png,image/webp" aria-label="Elegir foto">
+<p><label><input type="checkbox" id="cola"> Guardar en la cola</label></p>
 <ul id="lista" aria-live="polite"></ul>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/config-supabase.js"></script>
@@ -34,6 +35,20 @@ async function reducir(archivo) {
   x.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85);
 }
+// Sube la foto a la carpeta privada y la anota como pendiente
+async function encolar(imagen) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Inicia sesión primero');
+  const ruta = `${user.id}/prueba-${Date.now()}.jpg`;
+  const archivo = await (await fetch(imagen)).blob();
+  const subida = await supabase.storage.from('fotos-pendientes').upload(ruta, archivo, { contentType: 'image/jpeg' });
+  if (subida.error) throw subida.error;
+  const { data, error } = await supabase.from('fotos_revision')
+    .insert({ usuario_id: user.id, origen: 'publicacion', bucket: 'fotos-pendientes', ruta })
+    .select('id').single();
+  if (error) throw error;
+  return data.id;
+}
 document.getElementById('foto').addEventListener('change', async e => {
   const input = e.target, archivo = input.files[0];
   if (!archivo) return;
@@ -44,7 +59,8 @@ document.getElementById('foto').addEventListener('change', async e => {
   try {
     const imagen = await reducir(archivo);
     mini.src = imagen;
-    const { data, error } = await supabase.functions.invoke('revisar-foto', { body: { imagen } });
+    const cuerpo = document.getElementById('cola').checked ? { id: await encolar(imagen) } : { imagen };
+    const { data, error } = await supabase.functions.invoke('revisar-foto', { body: cuerpo });
     if (error) {
       const detalle = await error.context?.json?.().catch(() => null);
       throw new Error(detalle?.error || error.message);
