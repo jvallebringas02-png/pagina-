@@ -33,7 +33,36 @@ window.filaCompartir = function (leer) {
 (function () {
     var copiar = document.querySelector('#modalCompartirFB [onclick*="copiarEnlaceCompartir"]');
     if (!copiar) return;
-    var opcion = copiar.closest('.compartir-opcion') || copiar;
+    // Ventana compacta: vista previa pequeña y las redes arriba
+    var css = document.createElement('style');
+    var m = '#modalCompartirFB ';
+    css.textContent = m + '.preview-compartir{display:grid;grid-template-columns:72px 1fr;align-items:center}' +
+        m + '.preview-compartir-header,' + m + '.preview-compartir-desc{display:none}' +
+        m + '.preview-compartir-body{grid-column:2;grid-row:1;padding:8px 12px}' +
+        m + '.preview-compartir-imagen{grid-column:1;grid-row:1;width:72px;height:72px;min-height:0;overflow:hidden;padding:0}' +
+        m + '.preview-compartir-imagen img{width:72px!important;height:72px!important;object-fit:cover}' +
+        m + '.compartir-opcion-header{padding:9px 4px}';
+    document.head.appendChild(css);
+
+    // "Enviar por mensaje privado" empieza cerrado; se abre al tocarlo
+    var abrirOriginal = PanelUsuario.abrirModalCompartirFB;
+    PanelUsuario.abrirModalCompartirFB = function () {
+        var cerrar = function () { document.getElementById('compartirOpcionMensaje').classList.remove('abierta'); };
+        var r = abrirOriginal.apply(this, arguments);
+        cerrar();
+        if (r && r.then) r.then(cerrar);
+        return r;
+    };
+
+    // "Copiar enlace" copia el enlace que muestra la foto en las redes
+    var copiarOriginal = PanelUsuario.copiarEnlaceCompartir;
+    PanelUsuario.copiarEnlaceCompartir = async function () {
+        var id = this._productoCompartiendo;
+        await copiarOriginal.apply(this, arguments);
+        if (id) await navigator.clipboard.writeText(location.origin + '/api/anuncio?id=' + encodeURIComponent(id));
+    };
+
+    var opcion = document.getElementById('compartirOpcionMensaje') || copiar.closest('.compartir-opcion');
     opcion.parentNode.insertBefore(window.filaCompartir(function () {
         return {
             id: PanelUsuario._productoCompartiendo,
