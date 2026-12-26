@@ -18,7 +18,7 @@ window.filaCompartir = function (leer) {
         b.onclick = function () {
             var d = leer();
             if (!d.id) return;
-            var url = location.origin + location.pathname + '?producto=' + encodeURIComponent(d.id);
+            var url = location.origin + '/api/anuncio?id=' + encodeURIComponent(d.id);
             var texto = '📦 Mira esto en remarket-db: ' + d.titulo;
             if (!red[2]) navigator.share({ title: d.titulo, text: texto, url: url }).catch(function () {});
             else if (red[0] === 'Correo') location.href = red[2](url, texto);
