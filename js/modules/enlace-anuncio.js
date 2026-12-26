@@ -119,32 +119,56 @@ window.abrirCompartirAnuncio = function (id, titulo) {
         e.style.cssText = css || '';
         return e;
     }
-    var estilo = crear('style', '.ea-fondo{position:fixed;inset:0;z-index:9500;background:#f3f4f6;overflow:auto;font-family:system-ui,sans-serif;color:#1f2937}' +
-        '.ea-barra{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;background:linear-gradient(90deg,#3b82f6,#8b5cf6);color:#fff;font-weight:800;font-size:20px}' +
-        '.ea-caja{background:#fff;border-radius:18px;max-width:960px;margin:24px auto;overflow:hidden;display:flex;flex-wrap:wrap;box-shadow:0 4px 20px rgba(0,0,0,.08)}' +
-        '.ea-fotos{flex:1 1 380px;background:#f9fafb;padding:16px;min-width:0}.ea-datos{flex:1 1 320px;padding:28px 24px;min-width:0;overflow-wrap:anywhere}' +
-        '.ea-grande{width:100%;height:min(65vh,480px);object-fit:contain;display:block}' +
+    // El anuncio se muestra dentro de la página: en el centro (visitante) o en el muro (con sesión)
+    var estilo = crear('style', '.ea-host>:not(.ea-caja){display:none!important}' +
+        '.ea-caja{background:#fff;color:#1f2937;border-radius:16px;overflow:hidden;width:100%;box-shadow:0 4px 20px rgba(0,0,0,.08);font-family:system-ui,sans-serif}' +
+        '.ea-fotos{background:#f9fafb;padding:12px}.ea-datos{padding:20px;overflow-wrap:anywhere}' +
+        '.ea-grande{width:100%;height:min(55vh,420px);object-fit:contain;display:block}' +
         '.ea-mini{display:flex;gap:8px;overflow-x:auto;padding-top:10px}.ea-mini button{border:2px solid transparent;border-radius:8px;padding:0;background:#fff;cursor:pointer;flex:none}' +
         '.ea-mini button[aria-current=true]{border-color:#6d5ce7}.ea-mini img{width:56px;height:56px;object-fit:cover;display:block;border-radius:6px}' +
-        '.ea-cerrar{border:0;background:#fff;color:#5b21b6;border-radius:20px;padding:9px 16px;cursor:pointer;font-weight:600}' +
-        '.ea-contactar{width:100%;border:0;border-radius:12px;background:#059669;color:#fff;font:700 17px system-ui,sans-serif;padding:14px;cursor:pointer;margin-top:16px}' +
-        '@media (max-width:719px){.ea-caja{margin:0;border-radius:0}.ea-fotos,.ea-datos{flex-basis:100%}.ea-datos{padding-bottom:90px}' +
-        '.ea-contactar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;box-shadow:0 4px 16px rgba(0,0,0,.3)}}');
-    var fondo = crear('div', ''), caja = crear('div', ''), fotos = crear('div', ''), datos = crear('div', '');
-    var cerrar = crear('button', 'Ver más anuncios');
-    var barra = crear('div', '');
-    barra.className = 'ea-barra';
-    barra.append(crear('span', 'remarket-db'), cerrar);
-    fondo.className = 'ea-fondo'; caja.className = 'ea-caja'; fotos.className = 'ea-fotos'; datos.className = 'ea-datos'; cerrar.className = 'ea-cerrar';
+        '.ea-cerrar{margin:12px;border:0;background:#ede9fe;color:#5b21b6;border-radius:20px;padding:8px 14px;cursor:pointer;font-weight:600}' +
+        '.ea-contactar{width:100%;border:0;border-radius:12px;background:#059669;color:#fff;font:700 17px system-ui,sans-serif;padding:14px;cursor:pointer;margin-top:16px}');
+    var caja = crear('div', ''), fotos = crear('div', ''), datos = crear('div', '');
+    var cerrar = crear('button', '← Volver al inicio');
+    caja.className = 'ea-caja'; fotos.className = 'ea-fotos'; datos.className = 'ea-datos'; cerrar.className = 'ea-cerrar';
     cerrar.type = 'button';
-    cerrar.onclick = function () {
-        fondo.remove();
+    var panel = document.getElementById('userPanelView'), anfitrion = null;
+    function colocar() {
+        var destino = panel && panel.classList.contains('active')
+            ? panel.querySelector('.user-panel-center')
+            : document.querySelector('#publicView .content-section');
+        if (!destino || destino === anfitrion) return;
+        if (anfitrion) anfitrion.classList.remove('ea-host');
+        anfitrion = destino;
+        destino.classList.add('ea-host');
+        destino.prepend(caja);
+        caja.scrollIntoView({ block: 'nearest' });
+    }
+    var vigia = new MutationObserver(colocar);
+    function quitar() {
+        if (!anfitrion) return;
+        vigia.disconnect();
+        anfitrion.classList.remove('ea-host');
+        anfitrion = null;
+        caja.remove();
+        document.removeEventListener('click', alNavegar, true);
         history.replaceState(null, '', location.pathname);
-    };
-    caja.append(datos);
-    fondo.append(barra, caja);
+    }
+    // Si la persona usa el menú o el buscador, se cierra el anuncio para mostrar lo que pidió
+    function alNavegar(ev) {
+        var t = ev.target;
+        if (t.closest('.ea-caja, #accountBtn')) return;
+        if (t.closest('header button, header a, #userPanelLeft [onclick], [class*="quick"] button')) quitar();
+    }
+    cerrar.onclick = quitar;
+    caja.append(cerrar, datos);
     document.head.append(estilo);
-    document.body.append(fondo);
+    if (panel) vigia.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('click', alNavegar, true);
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('header')) quitar();
+    }, true);
+    colocar();
 
     try {
         // Solo anuncios aprobados
@@ -175,7 +199,7 @@ window.abrirCompartirAnuncio = function (id, titulo) {
                 });
                 fotos.append(mini);
             }
-            caja.prepend(fotos);
+            caja.insertBefore(fotos, datos);
         }
         datos.append(crear('h2', p.titulo, 'margin:0 0 10px;font-size:24px;line-height:1.25;color:#1f2937;'));
         if (Number(p.precio) > 0) datos.append(crear('p', 'S/ ' + p.precio, 'font-size:30px;font-weight:800;color:#0a8a5a;margin:0 0 10px;'));
@@ -188,7 +212,6 @@ window.abrirCompartirAnuncio = function (id, titulo) {
             contactar.type = 'button';
             contactar.className = 'ea-contactar';
             contactar.onclick = function () {
-                cerrar.onclick();
                 // Sin sesión pide registrarse; con sesión abre el chat
                 PanelUsuario.iniciarConversacionDirecta(vendedor);
             };
