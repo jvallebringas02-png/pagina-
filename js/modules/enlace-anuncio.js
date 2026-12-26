@@ -89,23 +89,30 @@ window.filaCompartir = function (leer) {
         e.style.cssText = css || '';
         return e;
     }
-    var estilo = crear('style', '.ea-fondo{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px}' +
-        '.ea-caja{position:relative;background:#fff;color:#1f2937;border-radius:18px;width:100%;max-width:860px;max-height:92vh;overflow:auto;font-family:system-ui,sans-serif;display:flex;flex-wrap:wrap}' +
-        '.ea-fotos{flex:1 1 360px;background:#f3f4f6;padding:12px;min-width:0}.ea-datos{flex:1 1 300px;padding:48px 24px 24px;min-width:0;overflow-wrap:anywhere}' +
-        '.ea-grande{width:100%;height:min(60vh,460px);object-fit:contain;display:block}' +
+    var estilo = crear('style', '.ea-fondo{position:fixed;inset:0;z-index:9500;background:#f3f4f6;overflow:auto;font-family:system-ui,sans-serif;color:#1f2937}' +
+        '.ea-barra{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;background:linear-gradient(90deg,#3b82f6,#8b5cf6);color:#fff;font-weight:800;font-size:20px}' +
+        '.ea-caja{background:#fff;border-radius:18px;max-width:960px;margin:24px auto;overflow:hidden;display:flex;flex-wrap:wrap;box-shadow:0 4px 20px rgba(0,0,0,.08)}' +
+        '.ea-fotos{flex:1 1 380px;background:#f9fafb;padding:16px;min-width:0}.ea-datos{flex:1 1 320px;padding:28px 24px;min-width:0;overflow-wrap:anywhere}' +
+        '.ea-grande{width:100%;height:min(65vh,480px);object-fit:contain;display:block}' +
         '.ea-mini{display:flex;gap:8px;overflow-x:auto;padding-top:10px}.ea-mini button{border:2px solid transparent;border-radius:8px;padding:0;background:#fff;cursor:pointer;flex:none}' +
         '.ea-mini button[aria-current=true]{border-color:#6d5ce7}.ea-mini img{width:56px;height:56px;object-fit:cover;display:block;border-radius:6px}' +
-        '.ea-cerrar{position:absolute;top:10px;right:10px;border:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);border-radius:20px;padding:8px 14px;cursor:pointer}');
+        '.ea-cerrar{border:0;background:#fff;color:#5b21b6;border-radius:20px;padding:9px 16px;cursor:pointer;font-weight:600}' +
+        '.ea-contactar{width:100%;border:0;border-radius:12px;background:#059669;color:#fff;font:700 17px system-ui,sans-serif;padding:14px;cursor:pointer;margin-top:16px}' +
+        '@media (max-width:719px){.ea-caja{margin:0;border-radius:0}.ea-fotos,.ea-datos{flex-basis:100%}.ea-datos{padding-bottom:90px}' +
+        '.ea-contactar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;box-shadow:0 4px 16px rgba(0,0,0,.3)}}');
     var fondo = crear('div', ''), caja = crear('div', ''), fotos = crear('div', ''), datos = crear('div', '');
-    var cerrar = crear('button', '✕ Cerrar');
+    var cerrar = crear('button', 'Ver más anuncios');
+    var barra = crear('div', '');
+    barra.className = 'ea-barra';
+    barra.append(crear('span', 'remarket-db'), cerrar);
     fondo.className = 'ea-fondo'; caja.className = 'ea-caja'; fotos.className = 'ea-fotos'; datos.className = 'ea-datos'; cerrar.className = 'ea-cerrar';
     cerrar.type = 'button';
     cerrar.onclick = function () {
         fondo.remove();
         history.replaceState(null, '', location.pathname);
     };
-    caja.append(datos, cerrar);
-    fondo.append(caja);
+    caja.append(datos);
+    fondo.append(barra, caja);
     document.head.append(estilo);
     document.body.append(fondo);
 
@@ -143,8 +150,23 @@ window.filaCompartir = function (leer) {
         datos.append(crear('h2', p.titulo, 'margin:0 0 10px;font-size:24px;line-height:1.25;color:#1f2937;'));
         if (Number(p.precio) > 0) datos.append(crear('p', 'S/ ' + p.precio, 'font-size:30px;font-weight:800;color:#0a8a5a;margin:0 0 10px;'));
         if (p.modalidad) datos.append(crear('span', p.modalidad, 'display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:14px;padding:4px 12px;font-size:13px;text-transform:capitalize;'));
-        datos.append(crear('p', p.descripcion, 'white-space:pre-wrap;font-size:15px;line-height:1.6;margin:16px 0 0;'));
+        // Contactar: no aparece en tu propio anuncio
+        var vendedor = p.usuario_id || p.vendedor_id || p.user_id;
+        var sesion = (await supabase.auth.getSession()).data.session;
+        if (vendedor && !(sesion && sesion.user.id === vendedor)) {
+            var contactar = crear('button', '📞 Contactar vendedor');
+            contactar.type = 'button';
+            contactar.className = 'ea-contactar';
+            contactar.onclick = function () {
+                cerrar.onclick();
+                // Sin sesión pide registrarse; con sesión abre el chat
+                PanelUsuario.iniciarConversacionDirecta(vendedor);
+            };
+            datos.append(contactar);
+        }
+        datos.append(crear('p', 'Compartir', 'margin:18px 0 0;font-size:13px;color:#6b7280;'));
         datos.append(window.filaCompartir(function () { return { id: id, titulo: p.titulo }; }));
+        datos.append(crear('p', p.descripcion, 'white-space:pre-wrap;font-size:15px;line-height:1.6;margin:16px 0 0;'));
     } catch (e) {
         console.error('enlace-anuncio:', e);
         datos.append(crear('p', 'No se pudo cargar el anuncio. Inténtalo de nuevo.'));
