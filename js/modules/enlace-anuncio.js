@@ -1,3 +1,47 @@
+// Fila de redes para compartir un anuncio (se usa en la ventana "Compartir" y en el anuncio abierto)
+window.filaCompartir = function (leer) {
+    var fila = document.createElement('div');
+    fila.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;';
+    var redes = [
+        ['WhatsApp', '#1faa53', function (u, t) { return 'https://wa.me/?text=' + encodeURIComponent(t + ' ' + u); }],
+        ['Facebook', '#1877f2', function (u) { return 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(u); }],
+        ['Telegram', '#229ed9', function (u, t) { return 'https://t.me/share/url?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); }],
+        ['X', '#111111', function (u, t) { return 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); }],
+        ['Correo', '#6b7280', function (u, t) { return 'mailto:?subject=' + encodeURIComponent(t) + '&body=' + encodeURIComponent(t + ' ' + u); }]
+    ];
+    if (navigator.share) redes.push(['Más opciones', '#6d5ce7', null]);
+    redes.forEach(function (red) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = red[0];
+        b.style.cssText = 'border:0;border-radius:20px;padding:9px 14px;cursor:pointer;color:#fff;font:600 13px system-ui,sans-serif;background:' + red[1];
+        b.onclick = function () {
+            var d = leer();
+            if (!d.id) return;
+            var url = location.origin + location.pathname + '?producto=' + encodeURIComponent(d.id);
+            var texto = '📦 Mira esto en remarket-db: ' + d.titulo;
+            if (!red[2]) navigator.share({ title: d.titulo, text: texto, url: url }).catch(function () {});
+            else if (red[0] === 'Correo') location.href = red[2](url, texto);
+            else window.open(red[2](url, texto), '_blank', 'noopener');
+        };
+        fila.appendChild(b);
+    });
+    return fila;
+};
+
+// Pone la fila en la ventana "Compartir publicación", antes de "Copiar enlace"
+(function () {
+    var copiar = document.querySelector('#modalCompartirFB [onclick*="copiarEnlaceCompartir"]');
+    if (!copiar) return;
+    var opcion = copiar.closest('.compartir-opcion') || copiar;
+    opcion.parentNode.insertBefore(window.filaCompartir(function () {
+        return {
+            id: PanelUsuario._productoCompartiendo,
+            titulo: document.getElementById('compartirPreviewTitulo').textContent
+        };
+    }), opcion);
+})();
+
 // Si la dirección trae ?producto=ID, muestra ese anuncio (con o sin registro).
 (async function () {
     var id = new URLSearchParams(location.search).get('producto');
@@ -64,6 +108,7 @@
         if (Number(p.precio) > 0) datos.append(crear('p', 'S/ ' + p.precio, 'font-size:30px;font-weight:800;color:#0a8a5a;margin:0 0 10px;'));
         if (p.modalidad) datos.append(crear('span', p.modalidad, 'display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:14px;padding:4px 12px;font-size:13px;text-transform:capitalize;'));
         datos.append(crear('p', p.descripcion, 'white-space:pre-wrap;font-size:15px;line-height:1.6;margin:16px 0 0;'));
+        datos.append(window.filaCompartir(function () { return { id: id, titulo: p.titulo }; }));
     } catch (e) {
         console.error('enlace-anuncio:', e);
         datos.append(crear('p', 'No se pudo cargar el anuncio. Inténtalo de nuevo.'));
