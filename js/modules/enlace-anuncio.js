@@ -41,13 +41,20 @@ window.filaCompartir = function (leer) {
         m + '.preview-compartir-body{grid-column:2;grid-row:1;padding:8px 12px}' +
         m + '.preview-compartir-imagen{grid-column:1;grid-row:1;width:72px;height:72px;min-height:0;overflow:hidden;padding:0}' +
         m + '.preview-compartir-imagen img{width:72px!important;height:72px!important;object-fit:cover}' +
-        m + '.compartir-opcion-header{padding:9px 4px}';
+        m + '.compartir-opcion-header{padding:9px 4px}' +
+        // En pantallas anchas: dos columnas, con el mensaje privado a la derecha
+        '@media (min-width:720px){' +
+        m + '.modal-fb{width:92vw;max-width:780px;max-height:96vh;overflow:auto}' +
+        m + '.compartir-opciones{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr;column-gap:20px;align-items:start}' +
+        m + '.compartir-opciones>*{grid-column:1}' +
+        m + '#compartirOpcionMensaje{grid-column:2;grid-row:1/span 5;border-bottom:0}' +
+        m + '#compartirOpcionMensaje .compartir-opcion-contenido{padding-left:4px}}';
     document.head.appendChild(css);
 
-    // "Enviar por mensaje privado" empieza cerrado; se abre al tocarlo
+    // En el celular, "Enviar por mensaje privado" empieza cerrado; se abre al tocarlo
     var abrirOriginal = PanelUsuario.abrirModalCompartirFB;
     PanelUsuario.abrirModalCompartirFB = function () {
-        var cerrar = function () { document.getElementById('compartirOpcionMensaje').classList.remove('abierta'); };
+        var cerrar = function () { if (!matchMedia('(min-width:720px)').matches) document.getElementById('compartirOpcionMensaje').classList.remove('abierta'); };
         var r = abrirOriginal.apply(this, arguments);
         cerrar();
         if (r && r.then) r.then(cerrar);
