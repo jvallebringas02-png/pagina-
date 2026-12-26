@@ -29,6 +29,36 @@ window.filaCompartir = function (leer) {
     return fila;
 };
 
+// Ventanita de compartir para las tarjetas de búsqueda (con o sin registro)
+window.abrirCompartirAnuncio = function (id, titulo) {
+    var fondo = document.createElement('div'), caja = document.createElement('div');
+    fondo.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    caja.style.cssText = 'background:#fff;color:#1f2937;border-radius:16px;padding:20px;width:100%;max-width:380px;font-family:system-ui,sans-serif';
+    var t = document.createElement('strong');
+    t.textContent = 'Compartir: ' + titulo;
+    var cerrar = document.createElement('button');
+    cerrar.type = 'button';
+    cerrar.textContent = 'Cerrar';
+    cerrar.style.cssText = 'width:100%;border:0;border-radius:10px;padding:10px;cursor:pointer';
+    cerrar.onclick = function () { fondo.remove(); };
+    fondo.onclick = function (ev) { if (ev.target === fondo) fondo.remove(); };
+    var fila = window.filaCompartir(function () { return { id: id, titulo: titulo }; });
+    var copiar = document.createElement('button');
+    copiar.type = 'button';
+    copiar.textContent = '🔗 Copiar enlace';
+    copiar.style.cssText = 'border:1px solid #d1d5db;background:#fff;border-radius:20px;padding:9px 14px;cursor:pointer';
+    copiar.onclick = function () {
+        var url = location.origin + '/api/anuncio?id=' + encodeURIComponent(id);
+        navigator.clipboard.writeText(url).then(
+            function () { copiar.textContent = '✅ Copiado'; },
+            function () { window.prompt('Copia este enlace:', url); });
+    };
+    fila.appendChild(copiar);
+    caja.append(t, fila, cerrar);
+    fondo.appendChild(caja);
+    document.body.appendChild(fondo);
+};
+
 // Pone la fila en la ventana "Compartir publicación", antes de "Copiar enlace"
 (function () {
     var copiar = document.querySelector('#modalCompartirFB [onclick*="copiarEnlaceCompartir"]');
