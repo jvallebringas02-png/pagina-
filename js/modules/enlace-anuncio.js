@@ -180,6 +180,7 @@ window.abrirCompartirAnuncio = function (id, titulo) {
             return;
         }
         var lista = [].concat(p.fotos || []);
+        if (!lista.length) lista = ['/portada.png']; // anuncio sin foto
         if (lista.length) {
             var grande = crear('img', ''), mini = crear('div', '');
             grande.className = 'ea-grande'; mini.className = 'ea-mini';
