@@ -27,10 +27,27 @@ module.exports = async (req, res) => {
     } catch (e) {
         console.error('anuncio:', e);
     }
-    // Con foto: entera y centrada en 1200 x 630 (servicio wsrv.nl). Sin foto: la portada de la página
-    foto = foto
-        ? 'https://wsrv.nl/?url=' + encodeURIComponent(foto) + '&w=1200&h=630&fit=contain&cbg=f3f4f6&output=jpg'
-        : origen + '/portada.png';
+    // Con ?img=1 entrega la foto entera y centrada (1200 x 630), servida desde nuestra propia página
+    if (req.query.img) {
+        if (foto) {
+            try {
+                const r = await fetch('https://wsrv.nl/?url=' + encodeURIComponent(foto) + '&w=1200&h=630&fit=contain&bg=f3f4f6&cbg=f3f4f6&output=jpg');
+                if (r.ok) {
+                    const bytes = Buffer.from(await r.arrayBuffer());
+                    res.setHeader('Content-Type', 'image/jpeg');
+                    res.setHeader('Cache-Control', 'public, s-maxage=86400');
+                    res.status(200).send(bytes);
+                    return;
+                }
+            } catch (e) {
+                console.error('anuncio imagen:', e);
+            }
+        }
+        res.setHeader('Location', foto || origen + '/portada.png');
+        res.status(302).end();
+        return;
+    }
+    foto = foto ? origen + '/api/anuncio?id=' + id + '&img=1' : origen + '/portada.png';
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300');
     res.status(200).send(`<!DOCTYPE html>
