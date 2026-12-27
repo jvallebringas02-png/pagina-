@@ -13,6 +13,7 @@ tailwind.config = {
 <!-- Font Awesome para íconos estilo Facebook -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/estilos.css">
+<link rel="stylesheet" href="css/contactos.css">
 <!-- Anti-parpadeo: si el navegador ya tiene una sesión guardada, se oculta la página de invitado
      desde el primer instante (antes de que cargue el resto del JS) y se muestra "Cargando tu cuenta...". -->
 <script>
@@ -274,6 +275,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <p style="text-align:center;color:var(--texto-secundario);margin-bottom:20px;font-size:14px;">Completa los datos de tu publicación</p>
 <div id="publicarAlert" class="alert"></div>
 
+<div class="pub-grid"><div class="pub-col">
 <label class="form-label">Tipo de publicación *</label>
 <select id="pubTipo" class="form-input" onchange="PanelUsuario.onTipoPublicacionChange()">
     <option value="producto">📦 Vender / Truequear / Donar un producto</option>
@@ -326,6 +328,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <label class="form-label" style="margin-top:14px;">Cantidad / Volumen</label>
 <input type="text" id="pubCantidad" class="form-input" placeholder="Ej: 1 unidad, 500 unidades, 1 tonelada" oninput="PanelUsuario.sugerirAlcance()">
 
+</div><div class="pub-col">
 <label class="form-label" style="margin-top:14px;">Fotos (opcional, máximo 5 — no se permiten videos)</label>
 <input type="file" id="pubFotosInput" accept="image/jpeg,image/png,image/gif,image/webp" multiple style="display:none;" onchange="PanelUsuario.onFotosSeleccionadas(this.files)">
 <div id="pubFotosPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
@@ -352,6 +355,9 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
     <label style="display:flex;align-items:center;gap:5px;font-size:13px;"><input type="radio" name="pubAlcance" value="regional"> Regional</label>
     <label style="display:flex;align-items:center;gap:5px;font-size:13px;"><input type="radio" name="pubAlcance" value="mundial"> Mundial</label>
 </div>
+
+<div id="pubContactoResumen"></div>
+</div></div>
 
 <label style="display:flex;align-items:flex-start;gap:8px;margin-top:18px;font-size:13px;color:var(--texto-secundario);line-height:1.5;">
 <input type="checkbox" id="pubDeclaracionJurada" style="margin-top:3px;" onchange="document.getElementById('btnPublicarSubmit').disabled = !this.checked;">
@@ -622,6 +628,8 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
                 <button class="btn-auth btn-auth-primary" style="width:auto;padding:10px 14px;font-size:13px;margin-bottom:0;white-space:nowrap;" onclick="PanelUsuario.cambiarCorreoCuenta()">Cambiar correo</button>
             </div>
             <div id="configCorreoAlert" class="alert" style="display:none;margin-top:8px;"></div>
+
+            <div id="configContactoBloque"></div>
         </div>
 
     </div>
@@ -691,6 +699,7 @@ if (window.BusquedaPorCapas && BusquedaPorCapas.interruptores) { BusquedaPorCapa
 <script src="js/modules/panel-usuario-2.js"></script>
 <script src="js/modules/panel-usuario-3.js"></script>
 <script src="js/modules/enlace-anuncio.js"></script>
+<script src="js/modules/contactos.js"></script>
 <script src="js/modules/auth-modales.js"></script>
 <script src="js/modules/ubicacion.js"></script>
 <script src="js/modules/buscador.js"></script>
