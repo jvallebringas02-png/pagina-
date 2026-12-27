@@ -57,8 +57,21 @@ var ContactosPagina = {
     },
 
     // ---------- Selector (Configuración y Publicar) ----------
+    // Si el index.html es una versión anterior (sin el espacio de Publicar), reaprovecha el resumen viejo
+    // o crea el espacio al final de la columna derecha: así Publicar funciona con cualquiera de las dos.
+    _contenedor: function(ctx) {
+        var id = this.CONTENEDORES[ctx], cont = document.getElementById(id);
+        if (cont || ctx !== 'pub') return cont;
+        cont = document.getElementById('pubContactoResumen');
+        if (cont) { cont.id = id; cont.textContent = ''; return cont; }
+        var cols = document.querySelectorAll('#modalPublicar .pub-col');
+        if (!cols.length) return null;
+        cont = this._el('div', { id: id });
+        cols[cols.length - 1].appendChild(cont);
+        return cont;
+    },
     montar: async function(ctx) {
-        var cont = document.getElementById(this.CONTENEDORES[ctx]);
+        var cont = this._contenedor(ctx);
         if (!cont) return;
         if (!cont.firstChild) this._armarFormulario(cont, ctx);
         this._rellenar(ctx, await this._cargar());
@@ -137,7 +150,7 @@ var ContactosPagina = {
         if (typeof orig !== 'function') return;
         PanelUsuario[nombre] = function() {
             var r = orig.apply(this, arguments);
-            try { ContactosPagina.montar(ctx); } catch (e) { console.warn('remarket-db: contactos', e); }
+            try { ContactosPagina.montar(ctx).catch(function(e) { console.warn('remarket-db: contactos', e); }); } catch (e) { console.warn('remarket-db: contactos', e); }
             return r;
         };
     }
