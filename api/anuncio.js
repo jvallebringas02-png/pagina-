@@ -27,6 +27,10 @@ module.exports = async (req, res) => {
     } catch (e) {
         console.error('anuncio:', e);
     }
+    // Con foto: entera y centrada en 1200 x 630 (servicio wsrv.nl). Sin foto: la portada de la página
+    foto = foto
+        ? 'https://wsrv.nl/?url=' + encodeURIComponent(foto) + '&w=1200&h=630&fit=contain&cbg=f3f4f6&output=jpg'
+        : origen + '/portada.png';
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300');
     res.status(200).send(`<!DOCTYPE html>
