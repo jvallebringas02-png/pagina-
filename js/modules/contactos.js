@@ -1,11 +1,13 @@
 // ============================================
-// Medios de contacto de la persona (cambio 1: Configuración + resumen en Publicar).
-// Guarda en la tabla `contactos` (una fila por persona, máximo 5 medios). La base vuelve a validar
-// el formato (medios_validos), así que estas reglas deben coincidir con las del SQL.
-// El botón "Contactar vendedor" que muestra estos medios al comprador es el cambio 3 (aún no hecho).
+// Medios de contacto de la persona. El mismo selector aparece en Configuración (ctx 'cfg') y dentro de
+// Publicar (ctx 'pub'), para no salir de la pantalla. Guarda en la tabla `contactos` (una fila por
+// persona, máximo 5 medios, se aplica a todos sus anuncios). La base vuelve a validar el formato
+// (medios_validos), así que estas reglas deben coincidir con las del SQL.
+// El botón "Contactar" que muestra estos medios al comprador es el cambio 3 (aún no hecho).
 // ============================================
 var ContactosPagina = {
     MAX: 5,
+    CONTENEDORES: { cfg: 'configContactoBloque', pub: 'pubContactoBloque' },
     TIPOS: [
         { tipo: 'whatsapp',  icono: '💬', nombre: 'WhatsApp',  ph: '+51987654321',  patron: /^\+?[0-9]{7,15}$/,          numerico: true, ayuda: 'solo números, de 7 a 15 (puede empezar con +)' },
         { tipo: 'telefono',  icono: '📞', nombre: 'Teléfono',  ph: '+51987654321',  patron: /^\+?[0-9]{7,15}$/,          numerico: true, ayuda: 'solo números, de 7 a 15 (puede empezar con +)' },
@@ -35,6 +37,7 @@ var ContactosPagina = {
         (hijos || []).forEach(function(h) { e.appendChild(typeof h === 'string' ? document.createTextNode(h) : h); });
         return e;
     },
+    _id: function(parte, ctx, tipo) { return 'contacto_' + parte + '_' + ctx + (tipo ? '_' + tipo : ''); },
     _uid: async function() {
         var r = await supabase.auth.getUser();
         return r && r.data && r.data.user ? r.data.user.id : null;
@@ -53,103 +56,104 @@ var ContactosPagina = {
         return this._ultimos;
     },
 
-    // ---------- Configuración ----------
-    montarEnConfiguracion: async function() {
-        var cont = document.getElementById('configContactoBloque');
-        if (!cont) return;
-        if (!cont.firstChild) this._armarFormulario(cont);
-        this._rellenar(await this._cargar());
+    // ---------- Selector (Configuración y Publicar) ----------
+    // Si el index.html es una versión anterior (sin el espacio de Publicar), reaprovecha el resumen viejo
+    // o crea el espacio al final de la columna derecha: así Publicar funciona con cualquiera de las dos.
+    _contenedor: function(ctx) {
+        var id = this.CONTENEDORES[ctx], cont = document.getElementById(id);
+        if (cont || ctx !== 'pub') return cont;
+        cont = document.getElementById('pubContactoResumen');
+        if (cont) { cont.id = id; cont.textContent = ''; return cont; }
+        var cols = document.querySelectorAll('#modalPublicar .pub-col');
+        if (!cols.length) return null;
+        cont = this._el('div', { id: id });
+        cols[cols.length - 1].appendChild(cont);
+        return cont;
     },
-    _armarFormulario: function(cont) {
+    montar: async function(ctx) {
+        var cont = this._contenedor(ctx);
+        if (!cont) return;
+        if (!cont.firstChild) this._armarFormulario(cont, ctx);
+        this._rellenar(ctx, await this._cargar());
+    },
+    _armarFormulario: function(cont, ctx) {
         var self = this, e = this._el.bind(this);
+        cont.classList.add('contacto-bloque');
         cont.appendChild(e('label', { class: 'form-label', textContent: '📞 ¿Cómo quieres que te contacten?' }));
-        cont.appendChild(e('p', { class: 'contacto-nota', textContent: 'Los verán solo usuarios registrados. Máximo ' + this.MAX + ' medios, además del chat.' }));
+        cont.appendChild(e('p', { class: 'contacto-nota', textContent: 'Los verán solo usuarios registrados y se aplican a todos tus anuncios. Máximo ' + this.MAX + ' medios, además del chat.' }));
         cont.appendChild(e('div', { class: 'contacto-fila contacto-fila-chat' }, [e('span', { textContent: '💬 Chat de la página (siempre activo)' })]));
         this.TIPOS.forEach(function(d) {
-            var cb = e('input', { type: 'checkbox', id: 'contacto_cb_' + d.tipo });
-            var inp = e('input', { type: 'text', id: 'contacto_in_' + d.tipo, class: 'form-input', placeholder: d.ph, maxLength: 120, disabled: true });
-            cb.addEventListener('change', function() { inp.disabled = !cb.checked; self._limitar(); });
+            var cb = e('input', { type: 'checkbox', id: self._id('cb', ctx, d.tipo) });
+            var inp = e('input', { type: 'text', id: self._id('in', ctx, d.tipo), class: 'form-input', placeholder: d.ph, maxLength: 120, disabled: true });
+            cb.addEventListener('change', function() { inp.disabled = !cb.checked; self._limitar(ctx); });
             cont.appendChild(e('div', { class: 'contacto-fila' }, [
                 e('label', { class: 'contacto-etiqueta' }, [cb, e('span', { textContent: d.icono + ' ' + d.nombre })]), inp
             ]));
         });
-        cont.appendChild(e('div', { id: 'configContactoAlert', class: 'alert', style: 'display:none;margin-top:8px;' }));
+        cont.appendChild(e('div', { id: this._id('alert', ctx), class: 'alert', style: 'display:none;margin-top:8px;' }));
         var btn = e('button', { type: 'button', class: 'btn-auth btn-auth-primary contacto-guardar', textContent: 'Guardar contacto' });
-        btn.addEventListener('click', function() { self.guardar(); });
+        btn.addEventListener('click', function() { self.guardar(ctx); });
         cont.appendChild(btn);
     },
-    _limitar: function() {
-        var self = this, marcados = this.TIPOS.filter(function(d) { return document.getElementById('contacto_cb_' + d.tipo).checked; }).length;
+    _construido: function(ctx) { var c = document.getElementById(this.CONTENEDORES[ctx]); return !!(c && c.firstChild); },
+    _limitar: function(ctx) {
+        var self = this, marcados = this.TIPOS.filter(function(d) { return document.getElementById(self._id('cb', ctx, d.tipo)).checked; }).length;
         this.TIPOS.forEach(function(d) {
-            var cb = document.getElementById('contacto_cb_' + d.tipo);
+            var cb = document.getElementById(self._id('cb', ctx, d.tipo));
             if (!cb.checked) cb.disabled = marcados >= self.MAX;
         });
     },
-    _rellenar: function(medios) {
+    _rellenar: function(ctx, medios) {
         var self = this;
         this.TIPOS.forEach(function(d) {
-            var cb = document.getElementById('contacto_cb_' + d.tipo), inp = document.getElementById('contacto_in_' + d.tipo);
+            var cb = document.getElementById(self._id('cb', ctx, d.tipo)), inp = document.getElementById(self._id('in', ctx, d.tipo));
             var m = (medios || []).filter(function(x) { return x && x.tipo === d.tipo; })[0];
             cb.checked = !!m; inp.disabled = !m; inp.value = m ? m.valor : '';
         });
-        this._limitar();
+        this._limitar(ctx);
     },
-    _aviso: function(texto, ok) {
-        var a = document.getElementById('configContactoAlert');
+    _aviso: function(ctx, texto, ok) {
+        var a = document.getElementById(this._id('alert', ctx));
         if (!a) return;
         a.textContent = texto; a.className = 'alert ' + (ok ? 'alert-success' : 'alert-error'); a.style.display = 'block';
     },
-    guardar: async function() {
+    guardar: async function(ctx) {
         var medios = [];
         for (var i = 0; i < this.TIPOS.length; i++) {
             var d = this.TIPOS[i];
-            if (!document.getElementById('contacto_cb_' + d.tipo).checked) continue;
-            var valor = this.normalizar(d, document.getElementById('contacto_in_' + d.tipo).value);
-            if (!this.validar(d, valor)) { this._aviso(d.nombre + ': revisa el dato (' + d.ayuda + ').', false); return; }
+            if (!document.getElementById(this._id('cb', ctx, d.tipo)).checked) continue;
+            var valor = this.normalizar(d, document.getElementById(this._id('in', ctx, d.tipo)).value);
+            if (!this.validar(d, valor)) { this._aviso(ctx, d.nombre + ': revisa el dato (' + d.ayuda + ').', false); return; }
             medios.push({ tipo: d.tipo, valor: valor });
         }
         try {
             var uid = await this._uid();
-            if (!uid) { this._aviso('Inicia sesión para guardar.', false); return; }
+            if (!uid) { this._aviso(ctx, 'Inicia sesión para guardar.', false); return; }
             var r = await supabase.from('contactos').upsert({ usuario_id: uid, medios: medios, actualizado_en: new Date().toISOString() });
             if (r.error) throw r.error;
             this._ultimos = medios;
-            this._aviso('✅ Contacto guardado.', true);
-            this.actualizarResumen();
+            this._aviso(ctx, '✅ Contacto guardado.', true);
+            var otro = ctx === 'cfg' ? 'pub' : 'cfg';
+            if (this._construido(otro)) this._rellenar(otro, medios);
         } catch (e) {
             console.warn('remarket-db: no se pudo guardar el contacto.', e);
-            this._aviso('No se pudo guardar. Intenta de nuevo.', false);
+            this._aviso(ctx, 'No se pudo guardar. Intenta de nuevo.', false);
         }
-    },
-
-    // ---------- Publicar: resumen (el medio se guarda por persona, no por anuncio) ----------
-    actualizarResumen: async function() {
-        var cont = document.getElementById('pubContactoResumen');
-        if (!cont) return;
-        var medios = this._ultimos || await this._cargar();
-        var self = this, nombres = ['Chat de la página'];
-        (medios || []).forEach(function(m) { var d = self.definicion(m.tipo); if (d) nombres.push(d.nombre); });
-        cont.textContent = '';
-        cont.appendChild(this._el('strong', { textContent: '📞 Cómo te contactarán: ' }));
-        cont.appendChild(document.createTextNode(nombres.join(', ') + '. '));
-        var b = this._el('button', { type: 'button', class: 'contacto-enlace', textContent: 'Cambiar en Configuración' });
-        b.addEventListener('click', function() { if (typeof PanelUsuario !== 'undefined') PanelUsuario.abrirModalConfiguracion(); });
-        cont.appendChild(b);
     }
 };
 
 // Engancha sin tocar los archivos del panel (mismo patrón que enlace-anuncio.js).
 (function() {
     if (typeof PanelUsuario === 'undefined') return;
-    function envolver(nombre, despues) {
+    function envolver(nombre, ctx) {
         var orig = PanelUsuario[nombre];
         if (typeof orig !== 'function') return;
         PanelUsuario[nombre] = function() {
             var r = orig.apply(this, arguments);
-            try { despues(); } catch (e) { console.warn('remarket-db: contactos', e); }
+            try { ContactosPagina.montar(ctx).catch(function(e) { console.warn('remarket-db: contactos', e); }); } catch (e) { console.warn('remarket-db: contactos', e); }
             return r;
         };
     }
-    envolver('abrirModalConfiguracion', function() { ContactosPagina.montarEnConfiguracion(); });
-    envolver('abrirModalPublicar', function() { ContactosPagina.actualizarResumen(); });
+    envolver('abrirModalConfiguracion', 'cfg');
+    envolver('abrirModalPublicar', 'pub');
 })();
