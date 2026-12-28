@@ -1018,30 +1018,41 @@ Object.assign(PanelUsuario, {
 
             var listaHtml = '';
             var totalNoLeidos = 0;
-            for (var i = 0; i < convs.length; i++) {
-                var c = convs[i];
+            var self = this;
+            // Cada conversación necesita 4 consultas (autor, producto, último mensaje, no leídos). Antes se esperaban una por una;
+            // ahora salen juntas y las conversaciones se procesan de 8 en 8 para no saturar la conexión. El resultado es el mismo.
+            var armarItem = async function(c) {
                 var otroId = c.comprador_id === usuarioActual.id ? c.vendedor_id : c.comprador_id;
-                var otro = await this.obtenerAutor(otroId);
+                var res = await Promise.all([
+                    self.obtenerAutor(otroId),
+                    c.producto_id ? supabase.from('productos').select('titulo').eq('id', c.producto_id).maybeSingle() : Promise.resolve({ data: null }),
+                    supabase.from('mensajes').select('*').eq('conversacion_id', c.id).order('created_at', { ascending: false }).limit(1),
+                    supabase.from('mensajes').select('id', { count: 'exact', head: true }).eq('conversacion_id', c.id).eq('leido', false).neq('emisor_id', usuarioActual.id)
+                ]);
+                var otro = res[0];
                 var nombreOtro = otro ? ((otro.nombres || '') + ' ' + (otro.apellidos || '')).trim() : 'Usuario';
                 var fotoOtro = otro ? otro.foto_perfil : '';
-                var producto = null;
-                if (c.producto_id) { var r = await supabase.from('productos').select('titulo').eq('id', c.producto_id).maybeSingle(); producto = r.data; }
-                var { data: ultimosMsjs } = await supabase.from('mensajes').select('*').eq('conversacion_id', c.id).order('created_at', { ascending: false }).limit(1);
+                var producto = res[1] && res[1].data ? res[1].data : null;
+                var ultimosMsjs = res[2] && res[2].data;
                 var ultimo = ultimosMsjs && ultimosMsjs[0];
-                var { count: noLeidos } = await supabase.from('mensajes').select('id', { count: 'exact', head: true }).eq('conversacion_id', c.id).eq('leido', false).neq('emisor_id', usuarioActual.id);
-                var avatarHtml = this.avatarHtml(fotoOtro, nombreOtro, {});
+                var noLeidos = res[3] && res[3].count;
+                var avatarHtml = self.avatarHtml(fotoOtro, nombreOtro, {});
                 var sinLeer = noLeidos ? ' conv-sin-leer' : '';
                 var prefijoTu = (ultimo && ultimo.emisor_id === usuarioActual.id) ? textoMensajeBuscador('tu') : '';
                 var textoVista = ultimo ? (prefijoTu + (ultimo.texto_original || '').substring(0, 50)) : textoMensajeBuscador('sinMensajes');
                 var tituloProd = producto ? producto.titulo : 'Mensaje directo';
-                totalNoLeidos += noLeidos ? 1 : 0;
-                listaHtml += '<div class="conv-item' + sinLeer + '" id="' + prefijoItem + c.id + '" data-buscar="' + this.escHtml((nombreOtro + ' ' + tituloProd).toLowerCase()) + '" data-sin-leer="' + (noLeidos ? 1 : 0) + '" data-otro-id="' + this.escHtml(otroId) + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
+                var html = '<div class="conv-item' + sinLeer + '" id="' + prefijoItem + c.id + '" data-buscar="' + self.escHtml((nombreOtro + ' ' + tituloProd).toLowerCase()) + '" data-sin-leer="' + (noLeidos ? 1 : 0) + '" data-otro-id="' + self.escHtml(otroId) + '" onclick="PanelUsuario.abrirConversacion(\'' + c.id + '\', \'' + modo + '\')">' +
                     '<div class="conv-avatar">' + avatarHtml + '</div>' +
-                    '<div class="conv-info"><div class="conv-fila"><div class="conv-name">' + this.escHtml(nombreOtro) + (noLeidos ? ' <span class="conv-badge">' + noLeidos + '</span>' : '') + '</div>' +
-                    '<span class="conv-hora">' + this.escHtml(ultimo ? this.tiempoCorto(ultimo.created_at) : '') + '</span></div>' +
-                    '<div class="conv-producto">' + this.escHtml(tituloProd) + '</div>' +
-                    '<div class="conv-preview">' + this.escHtml(textoVista) + '</div></div>' +
+                    '<div class="conv-info"><div class="conv-fila"><div class="conv-name">' + self.escHtml(nombreOtro) + (noLeidos ? ' <span class="conv-badge">' + noLeidos + '</span>' : '') + '</div>' +
+                    '<span class="conv-hora">' + self.escHtml(ultimo ? self.tiempoCorto(ultimo.created_at) : '') + '</span></div>' +
+                    '<div class="conv-producto">' + self.escHtml(tituloProd) + '</div>' +
+                    '<div class="conv-preview">' + self.escHtml(textoVista) + '</div></div>' +
                     (noLeidos ? '<span class="conv-punto" aria-hidden="true"></span>' : '') + '</div>';
+                return { html: html, sinLeer: noLeidos ? 1 : 0 };
+            };
+            for (var i = 0; i < convs.length; i += 8) {
+                var tanda = await Promise.all(convs.slice(i, i + 8).map(armarItem));
+                tanda.forEach(function(p) { listaHtml += p.html; totalNoLeidos += p.sinLeer; });
             }
 
             var ctx = this._ctxChat(modo);
