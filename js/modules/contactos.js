@@ -75,7 +75,7 @@ var ContactosPagina = {
         if (!cont) return;
         if (!cont.firstChild) this._armarFormulario(cont, ctx);
         this._rellenar(ctx, await this._cargar());
-        if (ctx === 'pub') { this._actualizarResumen(ctx); this._plegar(ctx, (this._ultimos || []).length > 0); }
+        if (ctx === 'pub') { this._actualizarResumen(ctx); this._plegar(ctx, true); }
     },
     _armarFormulario: function(cont, ctx) {
         var self = this, e = this._el.bind(this);
@@ -93,7 +93,7 @@ var ContactosPagina = {
             cont.appendChild(e('label', { class: 'form-label', textContent: '📞 ¿Cómo quieres que te contacten?' }));
         }
         cuerpo.appendChild(e('p', { class: 'contacto-nota', textContent: 'Los verán solo usuarios registrados y se aplican a todos tus anuncios. Máximo ' + this.MAX + ' medios, además del chat.' }));
-        cuerpo.appendChild(e('div', { class: 'contacto-fila contacto-fila-chat' }, [e('span', { textContent: '💬 Chat de la página (siempre activo)' })]));
+        if (!plegable) cuerpo.appendChild(e('div', { class: 'contacto-fila contacto-fila-chat' }, [e('span', { textContent: '💬 Chat de la página (siempre activo)' })]));
         var chips = e('div', { class: 'contacto-chips' }), datos = e('div', { class: 'contacto-datos' });
         this.TIPOS.forEach(function(d) {
             var cb = e('input', { type: 'checkbox', id: self._id('cb', ctx, d.tipo) });
@@ -117,7 +117,7 @@ var ContactosPagina = {
         var cuerpo = document.getElementById(this._id('cuerpo', ctx)), tg = document.getElementById(this._id('toggle', ctx));
         if (!cuerpo) return;
         cuerpo.style.display = cerrar ? 'none' : 'block';
-        if (tg) tg.textContent = cerrar ? 'Cambiar' : 'Cerrar';
+        if (tg) tg.textContent = cerrar ? ((this._ultimos || []).length ? 'Cambiar' : 'Agregar más medios') : 'Cerrar';
     },
     _actualizarResumen: function(ctx, extra) {
         var el = document.getElementById(this._id('resumen', ctx)), self = this;
