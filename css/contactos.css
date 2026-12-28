@@ -24,7 +24,10 @@
 @media (min-width: 480px) { .pub-fila2 { grid-template-columns: 1fr 1fr; } }
 
 @media (min-width: 760px) {
-    #modalPublicar .modal-content { max-width: 900px !important; }
+    #modalPublicar .modal-content { max-width: 900px !important; max-height: 94vh !important; padding-top: 22px !important; }
+    #modalPublicar .pub-subtitulo { display: none; }
+    #modalPublicar #modalPublicarTitulo { margin-bottom: 12px !important; }
+    #modalPublicar #pubDescripcion { field-sizing: content; min-height: 3.4em; max-height: 9em; }
     #modalPublicar .pub-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
     #modalPublicar .pub-col { min-width: 0; }
     #modalPublicar .pub-col + .pub-col > :first-child { margin-top: 0 !important; }
