@@ -24,22 +24,23 @@
 @media (min-width: 480px) { .pub-fila2 { grid-template-columns: 1fr 1fr; } }
 
 @media (min-width: 760px) {
-  #modalPublicar .modal-content { max-width: 900px !important; max-height: 94vh !important; padding-top: 22px !important; }
-  #modalPublicar .pub-subtitulo { display: none; }
-  #modalPublicar #modalPublicarTitulo { margin-bottom: 12px !important; }
-  #modalPublicar #pubDescripcion { field-sizing: content; min-height: 3.4em; max-height: 9em; }
-  #modalPublicar .pub-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
-  #modalPublicar .pub-col { min-width: 0; }
-  #modalPublicar .pub-col + .pub-col > :first-child { margin-top: 0 !important; }
-  #pubContactoBloque .contacto-nota { font-size: 11px; margin: 2px 0 6px; }
-  #pubContactoBloque .contacto-chips { margin: 6px 0 8px; }
+    #modalPublicar .modal-content { max-width: 900px !important; max-height: 94vh !important; padding-top: 22px !important; }
+    #modalPublicar .pub-subtitulo { display: none; }
+    #modalPublicar #modalPublicarTitulo { margin-bottom: 12px !important; }
+    #modalPublicar #pubDescripcion { field-sizing: content; min-height: 3.4em; max-height: 9em; }
+    #modalPublicar .pub-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+    #modalPublicar .pub-col { min-width: 0; }
+    #modalPublicar .pub-col + .pub-col > :first-child { margin-top: 0 !important; }
+    #pubContactoBloque .contacto-nota { font-size: 11px; margin: 2px 0 6px; }
+    #pubContactoBloque .contacto-chips { margin: 6px 0 8px; }
 }
 
+/* Pie fijo solo en pantallas altas: en las bajas, Continuar queda al final del formulario y no tapa nada. */
 @media (min-width: 760px) and (min-height: 780px) {
-  #modalPublicar .pub-pie { position: sticky; bottom: 0; z-index: 2; background: inherit; margin: 14px -30px -30px; padding: 12px 30px 20px; border-top: 1px solid var(--borde-suave); }
-  #modalPublicar .pub-pie { padding: 10px 30px 14px; }
-  #modalPublicar .pub-pie > label { margin-top: 0 !important; font-size: 12px !important; line-height: 1.4 !important; }
-  #modalPublicar .pub-pie > button { margin-top: 8px !important; padding: 11px !important; }
+    #modalPublicar .pub-pie { position: sticky; bottom: 0; z-index: 2; background: inherit; margin: 14px -30px -30px; padding: 12px 30px 20px; border-top: 1px solid var(--borde-suave); }
+    #modalPublicar .pub-pie { padding: 10px 30px 14px; }
+    #modalPublicar .pub-pie > label { margin-top: 0 !important; font-size: 12px !important; line-height: 1.4 !important; }
+    #modalPublicar .pub-pie > button { margin-top: 8px !important; padding: 11px !important; }
 }
 
 /* Selector plegable en Publicar */
@@ -49,23 +50,26 @@
 .contacto-boton:hover { background: var(--purpura-ia); }
 .contacto-boton.contacto-secundario { background: #fff; color: var(--purpura-hover); }
 .contacto-boton.contacto-secundario:hover { background: var(--purpura-claro); }
+/* Pulso suave para que se note; se repite unas veces y se calma, y se detiene al pasar el mouse */
 @keyframes contacto-pulso { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, .55); } 70% { box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); } }
 .contacto-boton.contacto-llamativo { animation: contacto-pulso 1.8s ease-out 6; }
 .contacto-boton.contacto-llamativo:hover, .contacto-boton.contacto-llamativo:focus { animation: none; }
 @media (prefers-reduced-motion: reduce) { .contacto-boton.contacto-llamativo { animation: none; } }
 .contacto-cuerpo { margin-top: 10px; }
 
-/* Ventana "Contactar" (Cambio 3) */
-.contacto-modal-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.contacto-modal-caja { background: #fff; border-radius: 14px; width: 100%; max-width: 420px; padding: 18px 20px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22); }
-.contacto-modal-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.contacto-modal-titulo { margin: 0; font-size: 16px; font-weight: 700; }
-.contacto-modal-cerrar { border: none; background: transparent; font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
-.contacto-modal-cerrar:hover { background: #f3f4f6; }
-.contacto-modal-btn-chat { width: 100%; margin-bottom: 12px; }
-.contacto-modal-lista { display: flex; flex-direction: column; gap: 8px; }
-.contacto-modal-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #f9fafb; }
-.contacto-modal-item-link { color: inherit; text-decoration: none; font-size: 13px; font-weight: 500; word-break: break-all; }
-.contacto-modal-item-link:hover { text-decoration: underline; }
-.contacto-modal-copiar { border: 1px solid #d1d5db; background: #fff; border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
-.contacto-modal-copiar:hover { background: #f3f4f6; }
+/* Ventana "Contactar" del comprador (abrirContactar en contactos.js) */
+.contactar-fondo { position: fixed; inset: 0; z-index: 9600; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.contactar-caja { background: var(--fondo-tarjeta, #fff); color: var(--texto-principal, #1f2937); border-radius: 16px; padding: 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; font-family: system-ui, sans-serif; }
+.contactar-titulo { margin: 0 0 4px; font-size: 18px; }
+.contactar-sub { margin: 0 0 12px; font-size: 13px; color: var(--texto-secundario, #6b7280); overflow-wrap: anywhere; }
+.contactar-nota { margin: 8px 0; font-size: 13px; color: var(--texto-secundario, #6b7280); }
+.contactar-error { color: #b91c1c; }
+.contactar-medio { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borde-suave, #e5e7eb); }
+.contactar-icono { font-size: 22px; }
+.contactar-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
+.contactar-valor { color: var(--texto-secundario, #6b7280); overflow-wrap: anywhere; }
+.contactar-abrir, .contactar-copiar { border: 1.5px solid #D1D5DB; background: transparent; color: inherit; border-radius: 18px; padding: 6px 12px; font-size: 12px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.contactar-abrir { background: var(--purpura-ia, #6d5ce7); border-color: var(--purpura-ia, #6d5ce7); color: #fff; }
+.contactar-aviso { margin: 12px 0 4px; padding: 8px 10px; font-size: 12px; background: #fff7ed; color: #9a3412; border-radius: 8px; }
+.contactar-chat { width: 100%; margin-top: 12px; border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: var(--purpura-ia, #6d5ce7); color: #fff; }
+.contactar-cerrar { width: 100%; margin-top: 8px; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; background: #f3f4f6; color: #1f2937; }
