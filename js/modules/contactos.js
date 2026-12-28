@@ -85,7 +85,7 @@ var ContactosPagina = {
         var cuerpo = cont;
         if (plegable) {
             cuerpo = e('div', { class: 'contacto-cuerpo', id: this._id('cuerpo', ctx), style: 'display:none;' });
-            var tg = e('button', { type: 'button', class: 'contacto-enlace', id: this._id('toggle', ctx), textContent: 'Cambiar' });
+            var tg = e('button', { type: 'button', class: 'contacto-boton', id: this._id('toggle', ctx), textContent: 'Cambiar' });
             tg.addEventListener('click', function() { self._plegar(ctx, cuerpo.style.display !== 'none'); });
             cont.appendChild(e('div', { class: 'contacto-resumen' }, [e('span', { id: this._id('resumen', ctx) }), tg]));
             cont.appendChild(cuerpo);
@@ -114,17 +114,29 @@ var ContactosPagina = {
         cuerpo.appendChild(btn);
     },
     _plegar: function(ctx, cerrar) {
-        var cuerpo = document.getElementById(this._id('cuerpo', ctx)), tg = document.getElementById(this._id('toggle', ctx));
+        var cuerpo = document.getElementById(this._id('cuerpo', ctx));
         if (!cuerpo) return;
         cuerpo.style.display = cerrar ? 'none' : 'block';
-        if (tg) tg.textContent = cerrar ? ((this._ultimos || []).length ? 'Cambiar' : 'Agregar más medios') : 'Cerrar';
+        this._pintarBoton(ctx);
+    },
+    // El botón llama la atención (animación suave) solo si la persona aún no tiene medios guardados y el selector está cerrado.
+    _pintarBoton: function(ctx) {
+        var cuerpo = document.getElementById(this._id('cuerpo', ctx)), tg = document.getElementById(this._id('toggle', ctx));
+        if (!cuerpo || !tg) return;
+        var abierto = cuerpo.style.display === 'block', sinMedios = !(this._ultimos || []).length;
+        tg.textContent = abierto ? 'Cerrar' : (sinMedios ? '+ Agregar WhatsApp u otros medios' : 'Cambiar');
+        tg.className = 'contacto-boton' + (abierto || !sinMedios ? ' contacto-secundario' : ' contacto-llamativo');
     },
     _actualizarResumen: function(ctx, extra) {
         var el = document.getElementById(this._id('resumen', ctx)), self = this;
         if (!el) return;
-        var nombres = ['Chat de la página'];
-        (this._ultimos || []).forEach(function(m) { var d = self.definicion(m.tipo); if (d) nombres.push(d.nombre); });
-        el.textContent = '📞 Te contactarán por: ' + nombres.join(', ') + (extra ? ' · ' + extra : '');
+        var medios = this._ultimos || [], nombres = ['Chat de la página'];
+        medios.forEach(function(m) { var d = self.definicion(m.tipo); if (d) nombres.push(d.nombre); });
+        el.textContent = medios.length
+            ? '📞 Te contactarán por: ' + nombres.join(', ') + (extra ? ' · ' + extra : '')
+            : '📞 Hoy solo te contactan por el chat';
+        if (el.parentNode) el.parentNode.classList.toggle('contacto-resumen-vacio', !medios.length);
+        this._pintarBoton(ctx);
     },
     _construido: function(ctx) { var c = document.getElementById(this.CONTENEDORES[ctx]); return !!(c && c.firstChild); },
     _limitar: function(ctx) {
