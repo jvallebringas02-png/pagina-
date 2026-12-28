@@ -11,7 +11,7 @@ var ContactosPagina = {
     TIPOS: [
         { tipo: 'whatsapp',  icono: '💬', nombre: 'WhatsApp',  ph: '+51987654321',  patron: /^\+?[0-9]{7,15}$/,          numerico: true, ayuda: 'solo números, de 7 a 15 (puede empezar con +)' },
         { tipo: 'telefono',  icono: '📞', nombre: 'Teléfono',  ph: '+51987654321',  patron: /^\+?[0-9]{7,15}$/,          numerico: true, ayuda: 'solo números, de 7 a 15 (puede empezar con +)' },
-        { tipo: 'correo',    icono: '✉️', nombre: 'Correo',    ph: 'tu@correo.com', patron: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, max: 120,      ayuda: 'un correo válido' },
+        { tipo: 'correo',    icono: '✉️', nombre: 'Correo',    ph: 'tu@correo.com', patron: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/, max: 120, ayuda: 'un correo normal, con letras sin tildes ni ñ (ej: nombre@correo.com)' },
         { tipo: 'telegram',  icono: '✈️', nombre: 'Telegram',  ph: 'tu_usuario',    patron: /^[A-Za-z0-9_]{5,32}$/,      usuario: true,  ayuda: 'tu usuario, de 5 a 32 letras, números o _' },
         { tipo: 'facebook',  icono: '👍', nombre: 'Facebook',  ph: 'tu.usuario',    patron: /^[A-Za-z0-9.]{5,50}$/,      usuario: true,  ayuda: 'tu usuario, de 5 a 50 letras, números o punto' },
         { tipo: 'instagram', icono: '📷', nombre: 'Instagram', ph: 'tu_usuario',    patron: /^[A-Za-z0-9._]{1,30}$/,     usuario: true,  ayuda: 'tu usuario, hasta 30 letras, números, punto o _' },
@@ -167,12 +167,12 @@ var ContactosPagina = {
             var d = this.TIPOS[i];
             if (!document.getElementById(this._id('cb', ctx, d.tipo)).checked) continue;
             var valor = this.normalizar(d, document.getElementById(this._id('in', ctx, d.tipo)).value);
-            if (!this.validar(d, valor)) { this._aviso(ctx, d.nombre + ': revisa el dato (' + d.ayuda + ').', false); return; }
+            if (!this.validar(d, valor)) { this._aviso(ctx, d.nombre + ': revisa el dato (' + d.ayuda + ').', false); return false; }
             medios.push({ tipo: d.tipo, valor: valor });
         }
         try {
             var uid = await this._uid();
-            if (!uid) { this._aviso(ctx, 'Inicia sesión para guardar.', false); return; }
+            if (!uid) { this._aviso(ctx, 'Inicia sesión para guardar.', false); return false; }
             var r = await supabase.from('contactos').upsert({ usuario_id: uid, medios: medios, actualizado_en: new Date().toISOString() });
             if (r.error) throw r.error;
             this._ultimos = medios;
@@ -181,9 +181,11 @@ var ContactosPagina = {
             if (this._construido(otro)) this._rellenar(otro, medios);
             if (otro === 'pub') this._actualizarResumen('pub');
             if (ctx === 'pub') { this._actualizarResumen('pub', '✅ guardado'); this._plegar('pub', true); }
+            return true;
         } catch (e) {
             console.warn('remarket-db: no se pudo guardar el contacto.', e);
             this._aviso(ctx, 'No se pudo guardar. Intenta de nuevo.', false);
+            return false;
         }
     }
 };
@@ -200,6 +202,17 @@ var ContactosPagina = {
             return r;
         };
     }
+    // Si el selector de contacto está abierto en Publicar, "Continuar" primero lo guarda (así no se pierde lo escrito).
+    // Si algo está mal, se queda en Publicar con el aviso; "Cerrar" deja el contacto como estaba.
+    (function() {
+        var orig = PanelUsuario.mostrarVistaPreviaPublicacion;
+        if (typeof orig !== 'function') return;
+        PanelUsuario.mostrarVistaPreviaPublicacion = function() {
+            var cuerpo = document.getElementById('contacto_cuerpo_pub'), yo = this, args = arguments;
+            if (!cuerpo || cuerpo.style.display !== 'block') return orig.apply(yo, args);
+            return ContactosPagina.guardar('pub').then(function(ok) { if (ok) return orig.apply(yo, args); });
+        };
+    })();
     envolver('abrirModalConfiguracion', 'cfg');
     envolver('abrirModalPublicar', 'pub');
 })();
