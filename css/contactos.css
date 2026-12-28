@@ -45,5 +45,14 @@
 
 /* Selector plegable en Publicar */
 .contacto-resumen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 12px; border-radius: 8px; background: #f5f3ff; font-size: 13px; line-height: 1.4; }
-.contacto-resumen .contacto-enlace { background: none; border: none; padding: 0; color: var(--purpura-hover); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; margin-left: auto; }
+.contacto-resumen-vacio { background: #faf5ff; border: 1px dashed var(--purpura-ia); }
+.contacto-boton { margin-left: auto; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--purpura-hover); background: var(--purpura-hover); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.contacto-boton:hover { background: var(--purpura-ia); }
+.contacto-boton.contacto-secundario { background: #fff; color: var(--purpura-hover); }
+.contacto-boton.contacto-secundario:hover { background: var(--purpura-claro); }
+/* Pulso suave para que se note; se repite unas veces y se calma, y se detiene al pasar el mouse */
+@keyframes contacto-pulso { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, .55); } 70% { box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); } }
+.contacto-boton.contacto-llamativo { animation: contacto-pulso 1.8s ease-out 6; }
+.contacto-boton.contacto-llamativo:hover, .contacto-boton.contacto-llamativo:focus { animation: none; }
+@media (prefers-reduced-motion: reduce) { .contacto-boton.contacto-llamativo { animation: none; } }
 .contacto-cuerpo { margin-top: 10px; }
