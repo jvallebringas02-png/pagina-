@@ -6,7 +6,7 @@ const css = fs.readFileSync(path.join(raiz, 'css/estilos.css'), 'utf8');
 let ok = 0, mal = 0;
 function t(n, c) { if (c) ok++; else { mal++; console.log('FALLA:', n); } }
 
-t('sin fecha si el chat no tiene mensajes', js.includes("ultimo ? this.tiempoCorto(ultimo.created_at) : ''") && !js.includes('ultimo.created_at : c.updated_at'));
+t('sin fecha si el chat no tiene mensajes', js.includes("ultimo ? self.tiempoCorto(ultimo.created_at) : ''") && !js.includes('ultimo.created_at : c.updated_at'));
 t('cuadro igual al de Buscar Personas', js.includes('type="search"') && js.includes('name="buscar-mensajes-') && js.includes('autocorrect="off"'));
 t('chat lleva el id de la otra persona', js.includes('data-otro-id='));
 t('hay contenedor Otras personas', js.includes('id="convOtras-'));
