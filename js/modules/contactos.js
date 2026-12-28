@@ -82,14 +82,20 @@ var ContactosPagina = {
         cont.appendChild(e('label', { class: 'form-label', textContent: '📞 ¿Cómo quieres que te contacten?' }));
         cont.appendChild(e('p', { class: 'contacto-nota', textContent: 'Los verán solo usuarios registrados y se aplican a todos tus anuncios. Máximo ' + this.MAX + ' medios, además del chat.' }));
         cont.appendChild(e('div', { class: 'contacto-fila contacto-fila-chat' }, [e('span', { textContent: '💬 Chat de la página (siempre activo)' })]));
+        var chips = e('div', { class: 'contacto-chips' }), datos = e('div', { class: 'contacto-datos' });
         this.TIPOS.forEach(function(d) {
             var cb = e('input', { type: 'checkbox', id: self._id('cb', ctx, d.tipo) });
             var inp = e('input', { type: 'text', id: self._id('in', ctx, d.tipo), class: 'form-input', placeholder: d.ph, maxLength: 120, disabled: true });
-            cb.addEventListener('change', function() { inp.disabled = !cb.checked; self._limitar(ctx); });
-            cont.appendChild(e('div', { class: 'contacto-fila' }, [
-                e('label', { class: 'contacto-etiqueta' }, [cb, e('span', { textContent: d.icono + ' ' + d.nombre })]), inp
-            ]));
+            var fila = e('div', { class: 'contacto-dato', id: self._id('fila', ctx, d.tipo) }, [e('span', { class: 'contacto-dato-nombre', textContent: d.icono + ' ' + d.nombre }), inp]);
+            cb.addEventListener('change', function() {
+                inp.disabled = !cb.checked; fila.style.display = cb.checked ? 'flex' : 'none';
+                if (cb.checked) inp.focus();
+                self._limitar(ctx);
+            });
+            chips.appendChild(e('label', { class: 'contacto-chip' }, [cb, e('span', { textContent: d.icono + ' ' + d.nombre })]));
+            datos.appendChild(fila);
         });
+        cont.appendChild(chips); cont.appendChild(datos);
         cont.appendChild(e('div', { id: this._id('alert', ctx), class: 'alert', style: 'display:none;margin-top:8px;' }));
         var btn = e('button', { type: 'button', class: 'btn-auth btn-auth-primary contacto-guardar', textContent: 'Guardar contacto' });
         btn.addEventListener('click', function() { self.guardar(ctx); });
@@ -109,6 +115,7 @@ var ContactosPagina = {
             var cb = document.getElementById(self._id('cb', ctx, d.tipo)), inp = document.getElementById(self._id('in', ctx, d.tipo));
             var m = (medios || []).filter(function(x) { return x && x.tipo === d.tipo; })[0];
             cb.checked = !!m; inp.disabled = !m; inp.value = m ? m.valor : '';
+            document.getElementById(self._id('fila', ctx, d.tipo)).style.display = m ? 'flex' : 'none';
         });
         this._limitar(ctx);
     },
