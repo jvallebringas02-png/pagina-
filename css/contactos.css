@@ -7,10 +7,28 @@
 .contacto-bloque .contacto-etiqueta { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 112px; }
 .contacto-bloque .contacto-fila .form-input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 13px; margin: 0; }
 .contacto-bloque .contacto-guardar { width: 100%; margin-top: 6px; }
+.contacto-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.contacto-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; border: 1.5px solid var(--borde); border-radius: 20px; font-size: 12px; cursor: pointer; user-select: none; position: relative; }
+.contacto-chip input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.contacto-chip:has(input:checked) { background: var(--purpura-ia); color: #fff; border-color: var(--purpura-ia); }
+.contacto-chip:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.contacto-chip:has(input:focus-visible) { outline: 2px solid var(--purpura-ia); outline-offset: 2px; }
+.contacto-dato { display: none; align-items: center; gap: 8px; margin-bottom: 8px; }
+.contacto-dato-nombre { font-size: 13px; min-width: 96px; }
+.contacto-dato .form-input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 13px; margin: 0; }
+
+/* Publicar más compacto: pares de campos y pie fijo */
+.pub-fila2 { display: grid; grid-template-columns: 1fr; gap: 14px 12px; margin-top: 14px; align-items: end; }
+.pub-fila2 > * { min-width: 0; margin-top: 0 !important; }
+.pub-fila2 .form-label { margin-top: 0 !important; }
+@media (min-width: 480px) { .pub-fila2 { grid-template-columns: 1fr 1fr; } }
 
 @media (min-width: 760px) {
     #modalPublicar .modal-content { max-width: 900px !important; }
     #modalPublicar .pub-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
     #modalPublicar .pub-col { min-width: 0; }
     #modalPublicar .pub-col + .pub-col > :first-child { margin-top: 0 !important; }
+    #modalPublicar .pub-pie { position: sticky; bottom: 0; z-index: 2; background: inherit; margin: 14px -30px -30px; padding: 12px 30px 20px; border-top: 1px solid var(--borde-suave); }
+    #modalPublicar .pub-pie > label { margin-top: 0 !important; }
+    #modalPublicar .pub-pie > button { margin-top: 12px !important; }
 }
