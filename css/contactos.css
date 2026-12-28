@@ -8,7 +8,7 @@
 .contacto-bloque .contacto-fila .form-input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 13px; margin: 0; }
 .contacto-bloque .contacto-guardar { width: 100%; margin-top: 6px; }
 .contacto-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
-.contacto-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; border: 1.5px solid var(--borde); border-radius: 20px; font-size: 12px; cursor: pointer; user-select: none; position: relative; }
+.contacto-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; border: 1.5px solid #D1D5DB; border-radius: 20px; font-size: 12px; cursor: pointer; user-select: none; position: relative; }
 .contacto-chip input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
 .contacto-chip:has(input:checked) { background: var(--purpura-ia); color: #fff; border-color: var(--purpura-ia); }
 .contacto-chip:has(input:disabled) { opacity: .45; cursor: not-allowed; }
@@ -28,7 +28,19 @@
     #modalPublicar .pub-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
     #modalPublicar .pub-col { min-width: 0; }
     #modalPublicar .pub-col + .pub-col > :first-child { margin-top: 0 !important; }
-    #modalPublicar .pub-pie { position: sticky; bottom: 0; z-index: 2; background: inherit; margin: 14px -30px -30px; padding: 12px 30px 20px; border-top: 1px solid var(--borde-suave); }
-    #modalPublicar .pub-pie > label { margin-top: 0 !important; }
-    #modalPublicar .pub-pie > button { margin-top: 12px !important; }
+    #pubContactoBloque .contacto-nota { font-size: 11px; margin: 2px 0 6px; }
+    #pubContactoBloque .contacto-chips { margin: 6px 0 8px; }
 }
+
+/* Pie fijo solo en pantallas altas: en las bajas, Continuar queda al final del formulario y no tapa nada. */
+@media (min-width: 760px) and (min-height: 780px) {
+    #modalPublicar .pub-pie { position: sticky; bottom: 0; z-index: 2; background: inherit; margin: 14px -30px -30px; padding: 12px 30px 20px; border-top: 1px solid var(--borde-suave); }
+    #modalPublicar .pub-pie { padding: 10px 30px 14px; }
+    #modalPublicar .pub-pie > label { margin-top: 0 !important; font-size: 12px !important; line-height: 1.4 !important; }
+    #modalPublicar .pub-pie > button { margin-top: 8px !important; padding: 11px !important; }
+}
+
+/* Selector plegable en Publicar */
+.contacto-resumen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 12px; border-radius: 8px; background: #f5f3ff; font-size: 13px; line-height: 1.4; }
+.contacto-resumen .contacto-enlace { background: none; border: none; padding: 0; color: var(--purpura-hover); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; margin-left: auto; }
+.contacto-cuerpo { margin-top: 10px; }
