@@ -272,7 +272,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <div class="modal-content" style="max-width: 560px; padding: 30px; max-height: 85vh; overflow-y: auto;">
 <button class="modal-close-btn" onclick="PanelUsuario.cerrarModalPublicar()">&times;</button>
 <h2 id="modalPublicarTitulo" style="text-align:center;margin-bottom:5px;color:var(--purpura-ia);">📦 Publicar</h2>
-<p style="text-align:center;color:var(--texto-secundario);margin-bottom:20px;font-size:14px;">Completa los datos de tu publicación</p>
+<p class="pub-subtitulo" style="text-align:center;color:var(--texto-secundario);margin-bottom:20px;font-size:14px;">Completa los datos de tu publicación</p>
 <div id="publicarAlert" class="alert"></div>
 
 <div class="pub-grid"><div class="pub-col">
@@ -290,7 +290,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <input type="text" id="pubTitulo" class="form-input" maxlength="100" placeholder="Ej: iPhone 13 Pro 128GB" oninput="PanelUsuario.sugerirCategoria(); document.getElementById('pubTituloContador').textContent = this.value.length + '/100';">
 
 <label class="form-label" style="margin-top:14px;">Descripción <span id="pubDescripcionContador" style="font-weight:400;font-size:12px;color:var(--texto-terciario);">0/500</span></label>
-<textarea id="pubDescripcion" class="form-input" rows="3" maxlength="500" placeholder="Describe el estado, características, etc." oninput="PanelUsuario.sugerirCategoria(); document.getElementById('pubDescripcionContador').textContent = this.value.length + '/500';"></textarea>
+<textarea id="pubDescripcion" class="form-input" rows="2" maxlength="500" placeholder="Describe el estado, características, etc." oninput="PanelUsuario.sugerirCategoria(); document.getElementById('pubDescripcionContador').textContent = this.value.length + '/500';"></textarea>
 
 <div class="pub-fila2">
 <div>
