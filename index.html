@@ -292,6 +292,8 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <label class="form-label" style="margin-top:14px;">Descripción <span id="pubDescripcionContador" style="font-weight:400;font-size:12px;color:var(--texto-terciario);">0/500</span></label>
 <textarea id="pubDescripcion" class="form-input" rows="3" maxlength="500" placeholder="Describe el estado, características, etc." oninput="PanelUsuario.sugerirCategoria(); document.getElementById('pubDescripcionContador').textContent = this.value.length + '/500';"></textarea>
 
+<div class="pub-fila2">
+<div>
 <label class="form-label" style="margin-top:14px;">Categoría <span id="pubCategoriaSugerida" style="font-weight:400;font-size:12px;color:var(--purpura-ia);"></span></label>
 <select id="pubCategoria" class="form-input" onchange="PanelUsuario._catManual = !!this.value;">
     <option value="" id="pubCategoriaElige">Elige una categoría</option>
@@ -305,6 +307,7 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
     <option value="Libros">Libros</option>
     <option value="Otros">Otros</option>
 </select>
+</div>
 
 <div id="pubModalidadWrap">
 <label class="form-label" style="margin-top:14px;">Modalidad *</label>
@@ -314,7 +317,9 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
     <option value="donacion">🎁 Donación</option>
 </select>
 </div>
+</div>
 
+<div class="pub-fila2">
 <div id="pubPrecioWrap" style="margin-top:14px;">
 <label class="form-label">Precio (S/) *</label>
 <input type="number" id="pubPrecio" class="form-input" placeholder="0.00" min="0" step="0.01" oninput="PanelUsuario.sugerirAlcance()">
@@ -325,8 +330,11 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <input type="text" id="pubBuscaCambio" class="form-input" placeholder="Ej: semillas, herramientas...">
 </div>
 
+<div>
 <label class="form-label" style="margin-top:14px;">Cantidad / Volumen</label>
 <input type="text" id="pubCantidad" class="form-input" placeholder="Ej: 1 unidad, 500 unidades, 1 tonelada" oninput="PanelUsuario.sugerirAlcance()">
+</div>
+</div>
 
 </div><div class="pub-col">
 <label class="form-label" style="margin-top:14px;">Fotos (opcional, máximo 5 — no se permiten videos)</label>
@@ -359,12 +367,14 @@ html.con-sesion body:not(:has(#userPanelView.active)) footer { display: none; }
 <div id="pubContactoBloque"></div>
 </div></div>
 
+<div class="pub-pie">
 <label style="display:flex;align-items:flex-start;gap:8px;margin-top:18px;font-size:13px;color:var(--texto-secundario);line-height:1.5;">
 <input type="checkbox" id="pubDeclaracionJurada" style="margin-top:3px;" onchange="document.getElementById('btnPublicarSubmit').disabled = !this.checked;">
 <span>Declaro, bajo Declaración Jurada, que <strong>soy el legítimo propietario</strong> de lo que publico (o estoy autorizado a ofrecerlo), que la información es veraz, y que <strong>me hago responsable legal</strong> de todo el contenido publicado (texto, fotos y mensajes), confirmando que no contiene material político, ofensivo, discriminatorio, difamatorio ni pornográfico.</span>
 </label>
 
 <button class="btn-auth btn-auth-primary" id="btnPublicarSubmit" disabled style="margin-top:20px;" onclick="PanelUsuario.mostrarVistaPreviaPublicacion()">Continuar</button>
+</div>
 </div>
 </div>
 
