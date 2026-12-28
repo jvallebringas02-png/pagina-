@@ -75,13 +75,25 @@ var ContactosPagina = {
         if (!cont) return;
         if (!cont.firstChild) this._armarFormulario(cont, ctx);
         this._rellenar(ctx, await this._cargar());
+        if (ctx === 'pub') { this._actualizarResumen(ctx); this._plegar(ctx, (this._ultimos || []).length > 0); }
     },
     _armarFormulario: function(cont, ctx) {
         var self = this, e = this._el.bind(this);
         cont.classList.add('contacto-bloque');
-        cont.appendChild(e('label', { class: 'form-label', textContent: '📞 ¿Cómo quieres que te contacten?' }));
-        cont.appendChild(e('p', { class: 'contacto-nota', textContent: 'Los verán solo usuarios registrados y se aplican a todos tus anuncios. Máximo ' + this.MAX + ' medios, además del chat.' }));
-        cont.appendChild(e('div', { class: 'contacto-fila contacto-fila-chat' }, [e('span', { textContent: '💬 Chat de la página (siempre activo)' })]));
+        // En Publicar el selector va plegado (una línea de resumen + "Cambiar"); en Configuración, siempre abierto.
+        var plegable = ctx === 'pub';
+        var cuerpo = cont;
+        if (plegable) {
+            cuerpo = e('div', { class: 'contacto-cuerpo', id: this._id('cuerpo', ctx), style: 'display:none;' });
+            var tg = e('button', { type: 'button', class: 'contacto-enlace', id: this._id('toggle', ctx), textContent: 'Cambiar' });
+            tg.addEventListener('click', function() { self._plegar(ctx, cuerpo.style.display !== 'none'); });
+            cont.appendChild(e('div', { class: 'contacto-resumen' }, [e('span', { id: this._id('resumen', ctx) }), tg]));
+            cont.appendChild(cuerpo);
+        } else {
+            cont.appendChild(e('label', { class: 'form-label', textContent: '📞 ¿Cómo quieres que te contacten?' }));
+        }
+        cuerpo.appendChild(e('p', { class: 'contacto-nota', textContent: 'Los verán solo usuarios registrados y se aplican a todos tus anuncios. Máximo ' + this.MAX + ' medios, además del chat.' }));
+        cuerpo.appendChild(e('div', { class: 'contacto-fila contacto-fila-chat' }, [e('span', { textContent: '💬 Chat de la página (siempre activo)' })]));
         var chips = e('div', { class: 'contacto-chips' }), datos = e('div', { class: 'contacto-datos' });
         this.TIPOS.forEach(function(d) {
             var cb = e('input', { type: 'checkbox', id: self._id('cb', ctx, d.tipo) });
@@ -95,11 +107,24 @@ var ContactosPagina = {
             chips.appendChild(e('label', { class: 'contacto-chip' }, [cb, e('span', { textContent: d.icono + ' ' + d.nombre })]));
             datos.appendChild(fila);
         });
-        cont.appendChild(chips); cont.appendChild(datos);
-        cont.appendChild(e('div', { id: this._id('alert', ctx), class: 'alert', style: 'display:none;margin-top:8px;' }));
+        cuerpo.appendChild(chips); cuerpo.appendChild(datos);
+        cuerpo.appendChild(e('div', { id: this._id('alert', ctx), class: 'alert', style: 'display:none;margin-top:8px;' }));
         var btn = e('button', { type: 'button', class: 'btn-auth btn-auth-primary contacto-guardar', textContent: 'Guardar contacto' });
         btn.addEventListener('click', function() { self.guardar(ctx); });
-        cont.appendChild(btn);
+        cuerpo.appendChild(btn);
+    },
+    _plegar: function(ctx, cerrar) {
+        var cuerpo = document.getElementById(this._id('cuerpo', ctx)), tg = document.getElementById(this._id('toggle', ctx));
+        if (!cuerpo) return;
+        cuerpo.style.display = cerrar ? 'none' : 'block';
+        if (tg) tg.textContent = cerrar ? 'Cambiar' : 'Cerrar';
+    },
+    _actualizarResumen: function(ctx, extra) {
+        var el = document.getElementById(this._id('resumen', ctx)), self = this;
+        if (!el) return;
+        var nombres = ['Chat de la página'];
+        (this._ultimos || []).forEach(function(m) { var d = self.definicion(m.tipo); if (d) nombres.push(d.nombre); });
+        el.textContent = '📞 Te contactarán por: ' + nombres.join(', ') + (extra ? ' · ' + extra : '');
     },
     _construido: function(ctx) { var c = document.getElementById(this.CONTENEDORES[ctx]); return !!(c && c.firstChild); },
     _limitar: function(ctx) {
@@ -142,6 +167,8 @@ var ContactosPagina = {
             this._aviso(ctx, '✅ Contacto guardado.', true);
             var otro = ctx === 'cfg' ? 'pub' : 'cfg';
             if (this._construido(otro)) this._rellenar(otro, medios);
+            if (otro === 'pub') this._actualizarResumen('pub');
+            if (ctx === 'pub') { this._actualizarResumen('pub', '✅ guardado'); this._plegar('pub', true); }
         } catch (e) {
             console.warn('remarket-db: no se pudo guardar el contacto.', e);
             this._aviso(ctx, 'No se pudo guardar. Intenta de nuevo.', false);
