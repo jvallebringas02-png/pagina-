@@ -168,7 +168,7 @@ var ContactosPagina = {
     _enlaceMedio: function(def, valor, mensaje) {
         if (def.tipo === 'whatsapp')  return 'https://wa.me/' + valor.replace(/^\+/, '') + '?text=' + encodeURIComponent(mensaje);
         if (def.tipo === 'telefono')  return 'tel:' + valor;
-        if (def.tipo === 'correo')    return 'mailto:' + valor + '?subject=' + encodeURIComponent('Tu anuncio en remarket-db') + '&body=' + encodeURIComponent(mensaje);
+        if (def.tipo === 'correo')    return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(valor) + '&su=' + encodeURIComponent('Tu anuncio en remarket-db') + '&body=' + encodeURIComponent(mensaje);
         if (def.tipo === 'telegram')  return 'https://t.me/' + encodeURIComponent(valor);
         if (def.tipo === 'facebook')  return 'https://www.facebook.com/' + encodeURIComponent(valor);
         if (def.tipo === 'instagram') return 'https://www.instagram.com/' + encodeURIComponent(valor) + '/';
