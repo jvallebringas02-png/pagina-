@@ -175,7 +175,7 @@ var PanelUsuario = {
                 '<button class="autor-menu-btn" onclick="PanelUsuario.toggleMenuAutor(\'' + id + '\')">⋯</button>' +
                 '<div class="autor-menu-dropdown" id="autorMenu-' + id + '">' +
                 '<button onclick="PanelUsuario.toggleSeguir(\'' + autorUid + '\', \'' + id + '\')" id="seguirBtn-' + id + '">➕ Seguir</button>' +
-                '<button onclick="PanelUsuario.iniciarConversacionDirecta(\'' + autorUid + '\')">💬 Enviar mensaje</button>' +
+                '<button onclick="PanelUsuario.contactarPublicacion(\'' + id + '\')">📞 Contactar</button>' +
                 '<button onclick="PanelUsuario.toggleFavoritoUsuario(\'' + autorUid + '\', \'' + id + '\')" id="prefBtn-' + id + '">⭐ Marcar preferido</button>' +
                 '<button onclick="PanelUsuario.toggleBloqueado(\'' + autorUid + '\', \'' + id + '\')" class="logout-item">🚫 Bloquear usuario</button>' +
                 '<button onclick="PanelUsuario.abrirModalReportar(\'' + id + '\')" class="logout-item">🚩 Reportar publicación</button>' +
