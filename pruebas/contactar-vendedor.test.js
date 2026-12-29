@@ -169,6 +169,41 @@ const MEDIOS = [{ tipo: 'whatsapp', valor: '+51987654321' }, { tipo: 'instagram'
     t('el clic de la tarjeta pasa el anuncio a contactarProducto', ui.includes("UIController.contactarProducto(d.usuario || null, d.titulo || '', d.producto || null);"));
     t('contactos.js se carga en index.html', /js\/modules\/contactos\.js/.test(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')) && /contactos\.css/.test(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8')));
 
+    // ===== botón Contactar en el muro (publicaciones de otras personas, con sesión iniciada)
+    {
+        const registro = { modal: [], chat: [] };
+        let articulo = null;
+        const c1 = { console, setTimeout, Date, JSON, Math, String, Array, Object, Number, parseInt,
+            usuarioActual: { id: 'YO' }, UbicacionUsuario: { ciudad: 'Lima' },
+            document: { querySelector: sel => { c1.ultimoSel = sel; return articulo; }, getElementById: () => null, addEventListener() {} },
+            ContactosPagina: { abrirContactar: (...a) => registro.modal.push(a) } };
+        c1.window = c1; vm.createContext(c1);
+        vm.runInContext(fs.readFileSync(path.join(raiz, 'js/modules/panel-usuario-1.js'), 'utf8') + '\n;this.PanelUsuario = PanelUsuario;', c1, { filename: 'panel-usuario-1.js' });
+        const PU = c1.PanelUsuario;
+        PU.tiempoRelativo = () => 'hace un momento'; PU.iniciarConversacionDirecta = id => registro.chat.push(id);
+        const post = (usuario) => PU.renderPost({ id: 'P1', titulo: 'Silla antigua', usuario_id: usuario, precio: 100, modalidad: 'venta', ciudad: 'Callao', created_at: '2026-08-26T10:00:00Z' }, { nombres: 'Juan', apellidos: 'Juan' }, false);
+        const deOtro = post('VENDEDOR'), propio = post('YO');
+        t('muro: la publicación de otra persona tiene el botón Contactar', /PanelUsuario\.contactarPublicacion\('P1'\)">📞 Contactar<\/button>/.test(deOtro));
+        t('muro: el botón está en la barra de acciones, junto a Compartir', deOtro.indexOf('🔄 Compartir</button><button class="feed-action-btn" onclick="PanelUsuario.contactarPublicacion') > -1);
+        t('muro: en tu propia publicación NO hay botón Contactar', !/contactarPublicacion/.test(propio) && /Compartir/.test(propio));
+        t('muro: una publicación sin autor tampoco lo muestra', !/contactarPublicacion/.test(post('')));
+        articulo = { getAttribute: k => k === 'data-autor' ? 'VENDEDOR' : null, querySelector: sel => sel === '.feed-post-title' ? { textContent: 'Silla antigua' } : null };
+        PU.contactarPublicacion('P1');
+        t('muro: Contactar abre la ventana con el vendedor, el título y la publicación', registro.modal.length === 1 && registro.modal[0].join('|') === 'VENDEDOR|Silla antigua|P1' && registro.chat.length === 0);
+        t('muro: la búsqueda de la publicación no se deja romper por comillas en el id', (PU.contactarPublicacion('P"1'), c1.ultimoSel === '.feed-post[data-id="P1"]'));
+        articulo = null; registro.modal.length = 0;
+        PU.contactarPublicacion('P-que-ya-no-esta');
+        t('muro: si la publicación ya no está en pantalla, no hace nada', registro.modal.length === 0 && registro.chat.length === 0);
+        articulo = { getAttribute: () => 'VENDEDOR', querySelector: () => null };
+        PU.contactarPublicacion('P1');
+        t('muro: sin título visible igual abre la ventana', registro.modal.length === 1 && registro.modal[0][1] === '');
+        delete c1.ContactosPagina; registro.modal.length = 0;
+        PU.contactarPublicacion('P1');
+        t('muro: si la ventana no está cargada, abre el chat directo', registro.chat[0] === 'VENDEDOR' && registro.modal.length === 0);
+        const css = fs.readFileSync(path.join(raiz, 'css/estilos.css'), 'utf8');
+        t('estilos: la barra de acciones del muro ya no tiene 4 columnas fijas (con 5 botones se partía)', !/\.feed-post-actions \{[^}]*repeat\(4/.test(css) && /\.feed-post-actions \{[^}]*grid-auto-flow: column/.test(css));
+    }
+
     console.log(mal ? 'HAY FALLAS: ' + mal + ' (de ' + (ok + mal) + ')' : 'TODO BIEN (' + ok + ' comprobaciones)');
     process.exit(mal ? 1 : 0);
 })().catch(e => { console.log('ERROR EN LA PRUEBA:', e && e.stack || e); process.exit(2); });
