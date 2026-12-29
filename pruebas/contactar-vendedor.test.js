@@ -72,7 +72,7 @@ const MEDIOS = [{ tipo: 'whatsapp', valor: '+51987654321' }, { tipo: 'instagram'
     const hrefs = enlaces().map(a => a.href);
     const wa = hrefs.find(h => h.startsWith('https://wa.me/'));
     t('WhatsApp: número sin "+", con mensaje que nombra el anuncio y trae su enlace', wa && wa.startsWith('https://wa.me/51987654321?text=') && decodeURIComponent(wa).includes('Bicicleta aro 26') && decodeURIComponent(wa).includes('https://remarket.test/api/anuncio?id=P1'));
-    t('Instagram y correo apuntan a su sitio', hrefs.includes('https://www.instagram.com/tienda_x/') && hrefs.some(h => h.startsWith('mailto:venta@correo.com?')));
+    t('Instagram y correo apuntan a su sitio', hrefs.includes('https://www.instagram.com/tienda_x/') && hrefs.some(h => h.startsWith('https://mail.google.com/mail/?view=cm&fs=1&to=venta%40correo.com&')));
     t('los enlaces externos abren en pestaña nueva y sin dar acceso a esta página', enlaces().every(a => a.target === '_blank' && /noopener/.test(a.rel)));
     t('aviso de seguridad al salir de remarket-db', /sales de remarket-db/.test(texto()) && /pagos por adelantado/.test(texto()));
     t('el botón del chat de remarket-db siempre está', !!boton('contactar-chat'));
