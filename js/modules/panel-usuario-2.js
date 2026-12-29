@@ -750,6 +750,24 @@ Object.assign(PanelUsuario, {
         document.getElementById('modalConfiguracion').style.display = 'none';
     },
 
+    // Busca la ciudad escrita en la tabla localidades y anota su número en el perfil (lo usan "Local", "Regional" y "mi localidad").
+    // Solo si hay UNA coincidencia. Si falla, el resto de la configuración ya quedó guardado.
+    anotarLocalidad: async function(ciudad) {
+        try {
+            var id = null;
+            if (ciudad) {
+                var r = await supabase.from('localidades').select('id').ilike('nombre', ciudad.replace(/[\\%_]/g, '\\$&'));
+                if (r.error) throw r.error;
+                if (r.data && r.data.length === 1) id = r.data[0].id;
+            }
+            var u = await supabase.from('usuarios').update({ localidad_id: id }).eq('id', usuarioActual.id);
+            if (u.error) throw u.error;
+            usuarioActual.localidad_id = id;
+        } catch (e) {
+            console.warn('remarket-db: no se pudo anotar la localidad.', e);
+        }
+    },
+
     guardarConfiguracion: async function() {
         var alertEl = document.getElementById('configAlert');
         var seleccionados = Array.from(document.querySelectorAll('#configInteresesGrid input[type=checkbox]:checked')).map(function(chk) { return chk.value; });
@@ -780,12 +798,14 @@ Object.assign(PanelUsuario, {
             usuarioActual.notif_likes = notifLikes;
             usuarioActual.privacidad_mensajes = privacidad;
             window.usuarioActual = usuarioActual;
+            await this.anotarLocalidad(ciudad);
             if (ciudad && typeof UbicacionUsuario !== 'undefined') {
                 UbicacionUsuario.ciudad = ciudad;
                 UbicacionUsuario.pais = pais || UbicacionUsuario.pais;
                 UbicacionUsuario.actualizarUI();
             }
             this.actualizarTarjetasUsuario();
+            await this.cargarLocalidad();
             this.mostrarToast('✅ Configuración guardada');
             this.cerrarModalConfiguracion();
         } catch (e) {

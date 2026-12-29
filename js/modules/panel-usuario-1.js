@@ -73,6 +73,10 @@ var PanelUsuario = {
                 }
             } catch (e) { console.warn('Localidad no disponible:', e); }
         }
+        if (usuarioActual.ciudad) {
+            el.innerHTML = '<strong style="color:#7C3AED;">' + this.escHtml(usuarioActual.ciudad) + '</strong><br>' + this.escHtml(usuarioActual.pais || '') + '<br><span style="font-size:12px;">Tu ciudad aún no está en nuestra lista de localidades</span>';
+            return;
+        }
         el.innerHTML = '<strong style="color:#7C3AED;">' + (UbicacionUsuario.ciudad || 'Global') + '</strong><br>' + (UbicacionUsuario.pais || 'Mundo') + '<br><span style="font-size:12px;">Define tu localidad en Configuración</span>';
     },
 
