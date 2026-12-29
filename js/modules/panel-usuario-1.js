@@ -188,7 +188,7 @@ var PanelUsuario = {
                 '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">▶️ ' + this.escHtml(item.video_titulo || 'Video') + '</div>' +
                 '<div style="font-size:11px;color:var(--texto-secundario);">' + (item.video_plataforma === 'youtube' ? 'YouTube' : item.video_plataforma === 'tiktok' ? 'TikTok' : 'Instagram') + '</div></div></a>';
         }
-        var contactarHtml = (autorUid && !esPropio) ? '<button class="feed-action-btn" onclick="PanelUsuario.contactarPublicacion(\'' + id + '\')">📞 Contactar</button>' : '';
+        var contactarHtml = (autorUid && !esPropio) ? '<div style="padding:0 16px 12px;"><button type="button" onclick="PanelUsuario.contactarPublicacion(\'' + id + '\')" style="width:100%;border:0;border-radius:10px;padding:10px;cursor:pointer;background:var(--purpura-ia,#8B5CF6);color:#fff;font-family:inherit;"><span style="display:block;font-size:15px;font-weight:700;">📞 Contactar</span><span style="display:block;font-size:12px;">Ver formas de contacto</span></button></div>' : '';
         return '<article class="feed-post" data-id="' + id + '" data-autor="' + autorUid + '">' +
             '<div class="feed-post-header">' + avatarHtml +
             '<div class="feed-post-meta"><div class="feed-post-name" style="cursor:pointer;" onclick="PanelUsuario.cargarPerfilUsuario(\'' + autorUid + '\')">' + this.escHtml(nombre) + (item.es_patrocinado ? ' <span style="background:#F59E0B;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;vertical-align:middle;">📢 PATROCINADO</span>' : '') + '</div>' +
@@ -198,12 +198,12 @@ var PanelUsuario = {
             imgHtml +
             '<div class="feed-post-body"><div class="feed-post-title">' + this.escHtml(item.titulo || item.nombre || 'Sin título') + '</div>' +
             '<div class="feed-post-desc">' + this.escHtml((item.descripcion || item.detalle || '').substring(0, 200)) + '</div>' +
-            '<div class="feed-post-price">' + precioHtml + '</div></div>' +
+            '<div class="feed-post-price">' + precioHtml + '</div></div>' + contactarHtml +
             '<div class="feed-post-stats">👁️ ' + vistas + ' vistas · <span id="likesCount-' + id + '">' + likesCount + '</span> me gusta · <span id="commentsCount-' + id + '">' + comentariosCount + '</span> <span id="commentsLabel-' + id + '">' + (comentariosCount === 1 ? 'comentario' : 'comentarios') + '</span></div>' +
             '<div class="feed-post-actions">' +
             '<button class="feed-action-btn' + (yaLike ? ' active-like' : '') + '" id="likeBtn-' + id + '" onclick="PanelUsuario.toggleLike(\'' + id + '\')">' + (yaLike ? '💜' : '👍') + ' Me gusta</button>' +
             '<button class="feed-action-btn" onclick="PanelUsuario.toggleComentarios(\'' + id + '\')">💬 Comentar</button>' +
-            '<button class="feed-action-btn" onclick="PanelUsuario.abrirModalCompartirFB(\'' + id + '\')">🔄 Compartir</button>' + contactarHtml +
+            '<button class="feed-action-btn" onclick="PanelUsuario.abrirModalCompartirFB(\'' + id + '\')">🔄 Compartir</button>' +
             '<button class="feed-action-btn" id="saveBtn-' + id + '" onclick="PanelUsuario.accionFeed(\'save\',\'' + id + '\')">🔖 Guardar</button>' +
             '</div>' +
             '<div class="feed-comments-box" id="commentsBox-' + id + '" style="display:none;padding:12px 16px;border-top:1px solid var(--borde-suave);background:var(--fondo-secundario);">' +
