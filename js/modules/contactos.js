@@ -255,7 +255,7 @@ var ContactosPagina = {
         else if (!medios.length) cuerpo.appendChild(this._el('p', { class: 'contactar-nota', textContent: 'Esta persona no registró otros medios de contacto. Puedes escribirle por el chat.' }));
         medios.forEach(function(m) {
             var enlace = self._enlaceMedio(m.def, m.valor, mensaje);
-            var abrir = self._el('a', { class: 'contactar-abrir', textContent: 'Abrir', href: enlace, target: '_blank', rel: 'noopener noreferrer' });
+            var abrir = self._el('a', { class: 'contactar-abrir', textContent: m.def.tipo === 'correo' ? 'Abrir con Gmail' : 'Abrir', href: enlace, target: '_blank', rel: 'noopener noreferrer' });
             var copiar = self._el('button', { class: 'contactar-copiar', type: 'button', textContent: '📋 Copiar' });
             copiar.onclick = function() { self._copiarTexto(m.valor, copiar); };
             cuerpo.appendChild(self._el('div', { class: 'contactar-medio' }, [

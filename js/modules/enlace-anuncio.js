@@ -7,7 +7,7 @@ window.filaCompartir = function (leer) {
         ['Facebook', '#1877f2', function (u) { return 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(u); }],
         ['Telegram', '#229ed9', function (u, t) { return 'https://t.me/share/url?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); }],
         ['X', '#111111', function (u, t) { return 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); }],
-        ['Correo', '#6b7280', function (u, t) { return 'mailto:?subject=' + encodeURIComponent(t) + '&body=' + encodeURIComponent(t + ' ' + u); }]
+        ['Gmail', '#6b7280', function (u, t) { return 'https://mail.google.com/mail/?view=cm&fs=1&su=' + encodeURIComponent(t) + '&body=' + encodeURIComponent(t + ' ' + u); }]
     ];
     if (navigator.share) redes.push(['Más opciones', '#6d5ce7', null]);
     redes.forEach(function (red) {
@@ -21,7 +21,6 @@ window.filaCompartir = function (leer) {
             var url = location.origin + '/api/anuncio?id=' + encodeURIComponent(d.id);
             var texto = '📦 Mira esto en remarket-db: ' + d.titulo;
             if (!red[2]) navigator.share({ title: d.titulo, text: texto, url: url }).catch(function () {});
-            else if (red[0] === 'Correo') location.href = red[2](url, texto);
             else window.open(red[2](url, texto), '_blank', 'noopener');
         };
         fila.appendChild(b);
