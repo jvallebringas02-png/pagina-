@@ -122,6 +122,18 @@ var PanelUsuario = {
     },
 
     // === RENDER POST === [FASE 4.1 - Tarjetas de Publicación Estilo Facebook]
+    // Botón "Contactar" de una publicación del muro: abre la ventana con los medios del vendedor (contactos.js).
+    // Lee autor y título de la propia publicación en pantalla; si la ventana no está cargada, abre el chat directo.
+    contactarPublicacion: function(id) {
+        var art = document.querySelector('.feed-post[data-id="' + String(id).replace(/"/g, '') + '"]');
+        if (!art) return;
+        var autor = art.getAttribute('data-autor');
+        var t = art.querySelector('.feed-post-title');
+        var titulo = t ? t.textContent : '';
+        if (typeof ContactosPagina !== 'undefined' && typeof ContactosPagina.abrirContactar === 'function') ContactosPagina.abrirContactar(autor, titulo, id);
+        else this.iniciarConversacionDirecta(autor);
+    },
+
     renderPost: function(item, autor, yaLike) {
         var imgs = [];
         if (item.imagen_url) imgs.push(item.imagen_url);
@@ -176,6 +188,7 @@ var PanelUsuario = {
                 '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">▶️ ' + this.escHtml(item.video_titulo || 'Video') + '</div>' +
                 '<div style="font-size:11px;color:var(--texto-secundario);">' + (item.video_plataforma === 'youtube' ? 'YouTube' : item.video_plataforma === 'tiktok' ? 'TikTok' : 'Instagram') + '</div></div></a>';
         }
+        var contactarHtml = (autorUid && !esPropio) ? '<button class="feed-action-btn" onclick="PanelUsuario.contactarPublicacion(\'' + id + '\')">📞 Contactar</button>' : '';
         return '<article class="feed-post" data-id="' + id + '" data-autor="' + autorUid + '">' +
             '<div class="feed-post-header">' + avatarHtml +
             '<div class="feed-post-meta"><div class="feed-post-name" style="cursor:pointer;" onclick="PanelUsuario.cargarPerfilUsuario(\'' + autorUid + '\')">' + this.escHtml(nombre) + (item.es_patrocinado ? ' <span style="background:#F59E0B;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;vertical-align:middle;">📢 PATROCINADO</span>' : '') + '</div>' +
@@ -190,7 +203,7 @@ var PanelUsuario = {
             '<div class="feed-post-actions">' +
             '<button class="feed-action-btn' + (yaLike ? ' active-like' : '') + '" id="likeBtn-' + id + '" onclick="PanelUsuario.toggleLike(\'' + id + '\')">' + (yaLike ? '💜' : '👍') + ' Me gusta</button>' +
             '<button class="feed-action-btn" onclick="PanelUsuario.toggleComentarios(\'' + id + '\')">💬 Comentar</button>' +
-            '<button class="feed-action-btn" onclick="PanelUsuario.abrirModalCompartirFB(\'' + id + '\')">🔄 Compartir</button>' +
+            '<button class="feed-action-btn" onclick="PanelUsuario.abrirModalCompartirFB(\'' + id + '\')">🔄 Compartir</button>' + contactarHtml +
             '<button class="feed-action-btn" id="saveBtn-' + id + '" onclick="PanelUsuario.accionFeed(\'save\',\'' + id + '\')">🔖 Guardar</button>' +
             '</div>' +
             '<div class="feed-comments-box" id="commentsBox-' + id + '" style="display:none;padding:12px 16px;border-top:1px solid var(--borde-suave);background:var(--fondo-secundario);">' +
