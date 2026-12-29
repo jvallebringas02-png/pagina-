@@ -183,8 +183,8 @@ const MEDIOS = [{ tipo: 'whatsapp', valor: '+51987654321' }, { tipo: 'instagram'
         PU.tiempoRelativo = () => 'hace un momento'; PU.iniciarConversacionDirecta = id => registro.chat.push(id);
         const post = (usuario) => PU.renderPost({ id: 'P1', titulo: 'Silla antigua', usuario_id: usuario, precio: 100, modalidad: 'venta', ciudad: 'Callao', created_at: '2026-08-26T10:00:00Z' }, { nombres: 'Juan', apellidos: 'Juan' }, false);
         const deOtro = post('VENDEDOR'), propio = post('YO');
-        t('muro: la publicación de otra persona tiene el botón Contactar', /PanelUsuario\.contactarPublicacion\('P1'\)">📞 Contactar<\/button>/.test(deOtro));
-        t('muro: el botón está en la barra de acciones, junto a Compartir', deOtro.indexOf('🔄 Compartir</button><button class="feed-action-btn" onclick="PanelUsuario.contactarPublicacion') > -1);
+        t('muro: la publicación de otra persona tiene el botón Contactar', /Ver formas de contacto<\/span><\/button>/.test(deOtro));
+        t('muro: el botón está debajo del precio, antes de las vistas', deOtro.indexOf('Ver formas de contacto') > deOtro.indexOf('feed-post-price') && deOtro.indexOf('Ver formas de contacto') < deOtro.indexOf('feed-post-stats'));
         t('muro: en tu propia publicación NO hay botón Contactar', !/contactarPublicacion/.test(propio) && /Compartir/.test(propio));
         t('muro: una publicación sin autor tampoco lo muestra', !/contactarPublicacion/.test(post('')));
         articulo = { getAttribute: k => k === 'data-autor' ? 'VENDEDOR' : null, querySelector: sel => sel === '.feed-post-title' ? { textContent: 'Silla antigua' } : null };
