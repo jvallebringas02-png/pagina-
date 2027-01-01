@@ -15,7 +15,7 @@
             cm_op_fuera: 'Por WhatsApp u otra red', cm_op_fuera_s: 'WhatsApp, Facebook, Telegram…',
             cm_op_enlace: 'Copiar enlace', cm_op_enlace_s: 'Para pegarlo donde quieras',
             cm_op_muro: 'En mi muro', cm_op_muro_s: 'Lo ven quienes ven tu muro',
-            cm_op_persona: 'A una persona', cm_op_persona_s: 'Abre la ventana de siempre',
+            cm_op_persona: 'Promocionar', cm_op_persona_s: 'Envíalo a personas de remarket-db',
             cm_fuera_info: '¡Buena idea! Así llegas a quienes no entran seguido. Se abre tu cuenta con el mensaje ya listo, y tú solo pulsas enviar.',
             cm_fuera_ok: 'Listo, se abrió. ¿Lo compartes también por otro lado?',
             cm_saber: '¿Qué debo saber?',
@@ -27,7 +27,7 @@
             cm_muro_info: 'Tu anuncio se publicará en tu muro, dentro de remarket-db. ¿Lo hago?',
             cm_muro_coment: 'Agrega un comentario (opcional)…', cm_muro_si: 'Sí, publicar',
             cm_muro_ok: '✅ Ya está en tu muro.', cm_muro_fallo: 'No pude publicarlo en tu muro. ¿Lo intentamos otra vez?',
-            cm_persona_info: 'Para escribirle a una persona te abro la ventana de siempre.', cm_persona_boton: 'Abrir',
+            cm_persona_info: 'Elige a quién quieres enviárselo dentro de remarket-db.', cm_persona_boton: 'Elegir personas',
             cm_aviso: 'No compartas datos bancarios ni pagues fuera de remarket-db. Los acuerdos son entre usuarios; la página no interviene.',
             cm_otro: '¿Quieres compartirlo también por otro lado?',
             cm_quieto: '¿Te explico las opciones?', cm_si: 'Sí, explícame', cm_no: 'No, gracias',
@@ -40,7 +40,7 @@
             cm_op_fuera: 'By WhatsApp or another app', cm_op_fuera_s: 'WhatsApp, Facebook, Telegram…',
             cm_op_enlace: 'Copy link', cm_op_enlace_s: 'To paste it anywhere',
             cm_op_muro: 'On my wall', cm_op_muro_s: 'Seen by people who see your wall',
-            cm_op_persona: 'To a person', cm_op_persona_s: 'Opens the usual window',
+            cm_op_persona: 'Promote', cm_op_persona_s: 'Send it to people on remarket-db',
             cm_fuera_info: 'Good idea! This reaches people who don\'t visit often. Your account opens with the message ready, and you just press send.',
             cm_fuera_ok: 'Done, it opened. Want to share it somewhere else too?',
             cm_saber: 'What should I know?',
@@ -52,7 +52,7 @@
             cm_muro_info: 'Your listing will be posted on your wall, inside remarket-db. Shall I?',
             cm_muro_coment: 'Add a comment (optional)…', cm_muro_si: 'Yes, post it',
             cm_muro_ok: '✅ It\'s on your wall.', cm_muro_fallo: 'I couldn\'t post it on your wall. Try again?',
-            cm_persona_info: 'To message a person I\'ll open the usual window.', cm_persona_boton: 'Open',
+            cm_persona_info: 'Choose who to send it to on remarket-db.', cm_persona_boton: 'Choose people',
             cm_aviso: 'Don\'t share bank details or pay outside remarket-db. Deals are between users; the site doesn\'t take part.',
             cm_otro: 'Want to share it somewhere else too?',
             cm_quieto: 'Shall I explain the options?', cm_si: 'Yes, please', cm_no: 'No, thanks',
@@ -136,6 +136,24 @@
         estado.dichos[marca] = true; decir(claveLarga, botones);
     }
 
+    // Desde «Promocionar» la ventana muestra solo la promoción, sin las opciones de compartir
+    function soloPromocion(si) {
+        var modal = document.getElementById('modalCompartirFB');
+        if (!modal) return;
+        if (!document.getElementById('cmSoloPromo')) {
+            var css = document.createElement('style');
+            css.id = 'cmSoloPromo';
+            css.textContent = '#modalCompartirFB.solo-promo .compartir-opciones>:not(#compartirOpcionMensaje){display:none!important}' +
+                '#modalCompartirFB.solo-promo #compartirOpcionMensaje{grid-column:1/-1!important;grid-row:auto!important}' +
+                '#modalCompartirFB.solo-promo .modal-fb{max-width:520px!important}';
+            document.head.appendChild(css);
+        }
+        modal.classList.toggle('solo-promo', si);
+        var titulo = modal.querySelector('h3');
+        if (titulo) titulo.textContent = si ? t('cm_op_persona') : 'Compartir publicación';
+        if (si) document.getElementById('compartirOpcionMensaje').classList.add('abierta');
+    }
+
     function cerrar() {
         if (!estado) return;
         clearTimeout(estado.timer);
@@ -214,7 +232,7 @@
         bloques.muro = el('div', { class: 'cm-bloque' }, [coment, publicar]);
         // A una persona (ventana de siempre, donde vive Promocionar)
         var persona = el('button', { type: 'button', class: 'cm-btn', textContent: t('cm_persona_boton') });
-        persona.onclick = function () { var i = id; cerrar(); abrirVentana.call(PanelUsuario, i); };
+        persona.onclick = function () { var i = id; cerrar(); abrirVentana.call(PanelUsuario, i); soloPromocion(true); };
         bloques.persona = el('div', { class: 'cm-bloque' }, [persona]);
 
         var ops = el('div', { class: 'cm-ops' });
@@ -273,6 +291,7 @@
             console.warn('remarket-db: no se pudo armar Compartir en el muro; se abre la ventana de siempre.', e);
             if (estado) cerrar();
         }
+        soloPromocion(false);
         return abrirVentana.apply(this, arguments);
     };
 })();
