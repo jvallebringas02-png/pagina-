@@ -141,6 +141,17 @@ var MotorBusquedaPersonasDatos = (function () {
         }, function () { return null; });
     }
 
+    // Devuelve lo que se leyó (perfiles, productos, localidades, bloqueados...) para pantallas que necesitan datos extra de las personas
+    // encontradas (por ejemplo la matriz de Compartir). Reutiliza la misma caché. Sin sesión devuelve listas vacías.
+    function leerDatos(opciones) {
+        opciones = opciones || {};
+        var sb = opciones.supabase || (typeof supabase !== 'undefined' ? supabase : null);
+        var yo = opciones.yo || (typeof usuarioActual !== 'undefined' ? usuarioActual : null);
+        var vacio = { yo: yo, perfiles: [], productos: [], localidades: [], bloqueados: [], bloqueadores: [] };
+        if (!sb || !yo || !yo.id) return Promise.resolve(vacio);
+        return datosVigentes(sb, yo, opciones).then(function (c) { return c.datos; }, function () { return vacio; });
+    }
+
     // opciones: { supabase, yo, nivelZona, ficha, canal, Motor, Interprete, forzar, ahora, permitirApellidos }  (permitirApellidos: solo Buscar Personas; deja buscar "Carlos Armas" como nombre)
     function buscar(texto, opciones) {
         opciones = opciones || {};
@@ -181,7 +192,7 @@ var MotorBusquedaPersonasDatos = (function () {
         });
     }
 
-    return { buscar: buscar, sugerencias: sugerencias, conteos: conteos, precargar: precargar, nombresConocidos: nombresConocidos, invalidarCache: invalidarCache, TTL_MS: TTL_MS };
+    return { buscar: buscar, leerDatos: leerDatos, sugerencias: sugerencias, conteos: conteos, precargar: precargar, nombresConocidos: nombresConocidos, invalidarCache: invalidarCache, TTL_MS: TTL_MS };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MotorBusquedaPersonasDatos;

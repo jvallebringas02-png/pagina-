@@ -231,9 +231,25 @@
         };
         bloques.muro = el('div', { class: 'cm-bloque' }, [coment, publicar]);
         // A una persona (ventana de siempre, donde vive Promocionar)
-        var persona = el('button', { type: 'button', class: 'cm-btn', textContent: t('cm_persona_boton') });
-        persona.onclick = function () { var i = id; cerrar(); abrirVentana.call(PanelUsuario, i); soloPromocion(true); };
-        bloques.persona = el('div', { class: 'cm-bloque' }, [persona]);
+        // Matriz de personas en el centro del muro (compartir-matriz.js). Si algo falta, queda el botón que abre la ventana de siempre.
+        var matriz = null;
+        if (typeof CompartirMatriz !== 'undefined' && CompartirMatriz.crear && typeof MotorBusquedaPersonasDatos !== 'undefined') {
+            try {
+                matriz = CompartirMatriz.crear({
+                    id: id,
+                    titulo: function () { return estado ? estado.titulo : ''; },
+                    decir: function (texto, botones) { decir(texto, botones); },
+                    alEnviado: function () { var mi = estado; setTimeout(function () { if (estado === mi) cerrar(); }, 1800); }
+                });
+            } catch (eMatriz) { matriz = null; }
+        }
+        if (matriz) {
+            bloques.persona = el('div', { class: 'cm-bloque' }, [matriz.elemento]);
+        } else {
+            var persona = el('button', { type: 'button', class: 'cm-btn', textContent: t('cm_persona_boton') });
+            persona.onclick = function () { var i = id; cerrar(); abrirVentana.call(PanelUsuario, i); soloPromocion(true); };
+            bloques.persona = el('div', { class: 'cm-bloque' }, [persona]);
+        }
 
         var ops = el('div', { class: 'cm-ops' });
         var opBtns = {};
@@ -245,7 +261,8 @@
             b.onclick = function () {
                 Object.keys(bloques).forEach(function (o) { bloques[o].style.display = o === k ? 'block' : 'none'; });
                 Array.prototype.forEach.call(ops.children, function (x) { x.setAttribute('aria-expanded', x === b ? 'true' : 'false'); });
-                unaVez('op_' + k, infos[k][0], infos[k][1],
+                if (k === 'persona' && matriz) matriz.alMostrar();
+                else unaVez('op_' + k, infos[k][0], infos[k][1],
                     k === 'fuera' ? [[t('cm_saber'), function () { decir('cm_fuera_saber'); }]] : null);
             };
             opBtns[k] = b;
@@ -260,7 +277,13 @@
         var panel = document.getElementById('userPanelView');
         if (panel) { estado.vigia = new MutationObserver(function () { if (!panel.classList.contains('active')) cerrar(); }); estado.vigia.observe(panel, { attributes: true, attributeFilter: ['class'] }); }
         document.addEventListener('click', alNavegar, true);
-        setTimeout(function () { try { caja.scrollIntoView({ block: 'start' }); } catch (e) {} }, 100);
+        setTimeout(function () {
+            try {
+                var barra = document.querySelector('header.navbar');
+                var alto = barra ? barra.getBoundingClientRect().height : 0;
+                window.scrollTo(0, Math.max(0, caja.getBoundingClientRect().top + window.pageYOffset - alto - 12));
+            } catch (e) {}
+        }, 100);
 
         function saludar() {
             decir('cm_hola', ['fuera', 'enlace', 'muro'].map(function (k) { return [t('cm_op_' + k), function () { opBtns[k].click(); }]; }));
